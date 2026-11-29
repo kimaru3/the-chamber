@@ -1,10 +1,11 @@
 /**
- * THE CHAMBER · Privé (v1.2)
+ * THE CHAMBER · Privé (v1.3)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
 const CHAMBER_CLASS = 'the-chamber-active';
 const VAULT_OPEN_CLASS = 'chamber-vault-open';
+const DRAWER_OPEN_CLASS = 'chamber-drawer-open';
 const GENERATING_CLASS = 'chamber-generating';
 const KBD_OPEN_CLASS = 'chamber-kbd-open';
 
@@ -15,15 +16,25 @@ function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
 }
 
-function syncVaultBottom() {
-    const holder = document.getElementById('top-settings-holder');
-    if (!holder) return;
-    requestAnimationFrame(() => {
-        const rect = holder.getBoundingClientRect();
-        if (rect.height > 0 && rect.bottom > 0) {
-            document.documentElement.style.setProperty('--ch-vault-bottom', `${Math.round(rect.bottom)}px`);
-        }
-    });
+/**
+ * 同步顶层菜单面板显隐状态：
+ * 一旦任意原生顶栏面板 (.openDrawer) 打开，自动退场图标条 (chamber-vault-open -> false)，
+ * 保持 chamber-drawer-open，避免图标栏滞留挡在菜单上方。
+ */
+function syncDrawerState() {
+    const hasOpenDrawer = Boolean(
+        document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer'),
+    );
+    document.body.classList.toggle(DRAWER_OPEN_CLASS, hasOpenDrawer);
+    if (hasOpenDrawer) {
+        document.body.classList.remove(VAULT_OPEN_CLASS);
+    }
+
+    const toggleBtn = document.getElementById('chamber-vault-toggle');
+    if (toggleBtn) {
+        const active = document.body.classList.contains(VAULT_OPEN_CLASS) || hasOpenDrawer;
+        toggleBtn.setAttribute('aria-expanded', String(active));
+    }
 }
 
 function bindViewportEngine() {
@@ -44,10 +55,6 @@ function bindViewportEngine() {
         }
         const kbdVisible = vvh < baselineHeight * 0.82;
         document.body.classList.toggle(KBD_OPEN_CLASS, kbdVisible);
-
-        if (document.body.classList.contains(VAULT_OPEN_CLASS)) {
-            syncVaultBottom();
-        }
 
         if (kbdVisible && chatEl) {
             const distFromBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight;
@@ -76,8 +83,7 @@ function bindViewportEngine() {
 }
 
 function closeVault() {
-    // 关闭时如果原生面板还开着，触发它自己的收起逻辑保证状态一致
-    document.querySelectorAll('#top-settings-holder .drawer-content.openDrawer').forEach((panel) => {
+    document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content.openDrawer').forEach((panel) => {
         const toggle = panel.closest('.drawer')?.querySelector('.drawer-toggle');
         if (toggle instanceof HTMLElement) {
             toggle.click();
@@ -88,6 +94,7 @@ function closeVault() {
     });
 
     document.body.classList.remove(VAULT_OPEN_CLASS);
+    document.body.classList.remove(DRAWER_OPEN_CLASS);
     const toggleBtn = document.getElementById('chamber-vault-toggle');
     toggleBtn?.setAttribute('aria-expanded', 'false');
 }
@@ -131,22 +138,40 @@ function ensureChamberChrome() {
         toggleBtn?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (document.body.classList.contains(VAULT_OPEN_CLASS)) {
+
+            const isVaultOpen = document.body.classList.contains(VAULT_OPEN_CLASS);
+            const isDrawerOpen = document.body.classList.contains(DRAWER_OPEN_CLASS);
+
+            if (isVaultOpen || isDrawerOpen) {
                 closeVault();
             } else {
                 document.body.classList.add(VAULT_OPEN_CLASS);
                 toggleBtn.setAttribute('aria-expanded', 'true');
-                syncVaultBottom();
             }
         });
+    }
 
-        // 图标点击时不立即关停 Vault，只同步测量抽屉底边高度，确保原生设置面板稳稳贴在下面
-        const holder = document.getElementById('top-settings-holder');
-        holder?.addEventListener('click', (e) => {
-            const target = e.target;
-            if (target instanceof Element && target.closest('.drawer-toggle')) {
-                syncVaultBottom();
+    // 监听顶栏抽屉 class 变化，面板展开时自动退场图标条
+    const holder = document.getElementById('top-settings-holder');
+    if (holder && !holder.dataset.chamberObserved) {
+        holder.dataset.chamberObserved = '1';
+        const drawerObserver = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                if (
+                    m.type === 'attributes' &&
+                    m.target instanceof Element &&
+                    m.target.classList.contains('drawer-content') &&
+                    m.target.parentElement?.parentElement === holder
+                ) {
+                    syncDrawerState();
+                    break;
+                }
             }
+        });
+        drawerObserver.observe(holder, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class'],
         });
     }
 }
@@ -321,7 +346,6 @@ function enhanceMessageElement(mesEl) {
         }
     }
 
-    // 把 Swipe 切换键统一安置到 .mes_block 最底部右下角水平微行，消除右侧占列
     const mesBlock = mesEl.querySelector('.mes_block');
     if (mesBlock && !mesBlock.querySelector('.chamber-swipe-bar')) {
         const leftBtn = mesEl.querySelector('.swipe_left');
