@@ -1,0 +1,886 @@
+/* ==========================================================================
+   THE CHAMBER · Privé — Chat Interface Specification
+   Android Chrome Portrait · Black / Ivory / Burgundy
+   ========================================================================== */
+
+/* 可选离线英文字体槽位（放入 assets/fonts/ 即可自动启用） */
+@font-face {
+  font-family: "ChamberDisplay";
+  src: url("./assets/fonts/PlayfairDisplay-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberDisplay";
+  src: url("./assets/fonts/PlayfairDisplay-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberSans";
+  src: url("./assets/fonts/Manrope-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberMono";
+  src: url("./assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ch-noir: #11100F;
+  --ch-carbon: #1D1B1A;
+  --ch-welt: #131110;
+  --ch-graphite: #302B29;
+  --ch-ivory: #F0E8DC;
+  --ch-ivory-prose: #DBD1C4;      /* 叙述正文：护眼柔化暖象牙 */
+  --ch-ivory-dialogue: #F3EBE0;   /* 角色对白：提纯亮象牙 */
+  --ch-rosewood: #B5958E;         /* 动作/斜体：暖玫瑰木 */
+  --ch-rosewood-muted: #A78A85;   /* 次级信息 */
+  --ch-oxblood: #541D2A;
+  --ch-burgundy: #762F40;
+  --ch-champagne: #C5AD91;
+
+  --ch-font-display: "ChamberDisplay", "Didot", "Bodoni MT", "Times New Roman", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", serif;
+  --ch-font-body: "ChamberSans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --ch-font-mono: "ChamberMono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ch-header-h: 56px;
+  --ch-vvh: 100dvh;
+  --ch-vvo: 0px;
+}
+
+/* --------------------------------------------------------------------------
+   01. 视口锁定与纯黑暗室基底
+   -------------------------------------------------------------------------- */
+html:has(body.the-chamber-active),
+body.the-chamber-active {
+  background-color: var(--ch-noir) !important;
+  color: var(--ch-ivory-prose);
+  overflow: hidden !important;
+  height: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.the-chamber-active #bg1,
+body.the-chamber-active #bg_custom {
+  background-color: var(--ch-noir) !important;
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(84, 29, 42, 0.11), transparent 72%),
+    url("./assets/textures/noir-grain.svg") !important;
+  background-repeat: no-repeat, repeat !important;
+  background-size: cover, 160px 160px !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* 聊天主容器：严格使用 Android Chrome visualViewport 实时高度 */
+body.the-chamber-active #sheld {
+  position: fixed !important;
+  top: var(--ch-vvo, 0px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: var(--ch-vvh, 100dvh) !important;
+  max-height: var(--ch-vvh, 100dvh) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 20 !important;
+}
+
+/* --------------------------------------------------------------------------
+   02. 顶部身份栏 — Identity Header (The Jacquard Waistband)
+   -------------------------------------------------------------------------- */
+body.the-chamber-active #chamber-header {
+  position: relative;
+  flex: 0 0 auto;
+  height: var(--ch-header-h);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: var(--ch-carbon);
+  background-image:
+    linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 45%, rgba(0, 0, 0, 0.28) 100%),
+    url("./assets/textures/silk-twill.svg");
+  background-size: 100% 100%, 8px 8px;
+  border-bottom: 1px solid var(--ch-graphite);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  z-index: 50;
+}
+
+/* 香槟金极细织带滚边 & 生成态咽喉脉搏 */
+body.the-chamber-active #chamber-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(197, 173, 145, 0.25) 18%,
+    rgba(197, 173, 145, 0.48) 50%,
+    rgba(197, 173, 145, 0.25) 82%,
+    transparent 100%
+  );
+  opacity: 0.65;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+body.the-chamber-active.chamber-generating #chamber-header::after {
+  height: 2px;
+  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ch-oxblood) 20%,
+    var(--ch-burgundy) 45%,
+    var(--ch-champagne) 52%,
+    var(--ch-oxblood) 68%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: chamberPulseStream 2.6s ease-in-out infinite;
+}
+
+@keyframes chamberPulseStream {
+  0% { background-position: 100% 0; opacity: 0.65; }
+  50% { background-position: 0% 0; opacity: 1; }
+  100% { background-position: -100% 0; opacity: 0.65; }
+}
+
+.chamber-id-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* 极窄隐晦肖像：The Keyhole Slit (22x42) */
+.chamber-slit-frame {
+  position: relative;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 42px;
+  border-radius: 1.5px;
+  overflow: hidden;
+  background: #0c0b0a;
+  border: 1px solid rgba(197, 173, 145, 0.32);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.chamber-slit-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 4px 8px rgba(17, 16, 15, 0.85),
+    inset 0 -5px 8px rgba(17, 16, 15, 0.88),
+    inset 2px 0 4px rgba(17, 16, 15, 0.6),
+    inset -2px 0 4px rgba(17, 16, 15, 0.6);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.chamber-slit-frame:active::after {
+  opacity: 0.55;
+}
+
+body.the-chamber-active.chamber-generating .chamber-slit-frame {
+  border-color: rgba(118, 47, 64, 0.85);
+  box-shadow: 0 0 12px rgba(84, 29, 42, 0.75);
+}
+
+#chamber-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  filter: contrast(1.06) brightness(0.92) saturate(0.92);
+  display: block;
+}
+
+.chamber-id-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 2px;
+}
+
+#chamber-char-name {
+  font-family: var(--ch-font-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  color: var(--ch-ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#chamber-char-sub {
+  font-family: var(--ch-font-mono);
+  font-size: 9.5px;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ch-rosewood-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右侧唯一入口：香槟金搭扣按键 */
+#chamber-vault-toggle {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(17, 16, 15, 0.45);
+  border: 1px solid rgba(197, 173, 145, 0.26);
+  border-radius: 2px;
+  color: var(--ch-champagne);
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+#chamber-vault-toggle svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.chamber-vault-open #chamber-vault-toggle {
+  border-color: var(--ch-burgundy);
+  background: rgba(84, 29, 42, 0.38);
+  color: var(--ch-ivory);
+}
+
+body.chamber-vault-open #chamber-vault-toggle svg {
+  transform: rotate(90deg);
+}
+
+/* --------------------------------------------------------------------------
+   03. 原生顶栏全收纳 — Overlay Velvet Vault（兼容第三方隐藏插件）
+   -------------------------------------------------------------------------- */
+#chamber-vault-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 9, 9, 0.62);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+  z-index: 44;
+}
+
+body.chamber-vault-open #chamber-vault-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 平时隐藏原生 #top-bar，但不破坏 DOM 结构 */
+body.the-chamber-active #top-bar {
+  position: fixed !important;
+  top: calc(var(--ch-vvo, 0px) + var(--ch-header-h) + 6px) !important;
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: calc(var(--ch-vvh, 100dvh) - var(--ch-header-h) - 80px) !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+  padding: 10px 8px !important;
+  background-color: rgba(29, 27, 26, 0.96) !important;
+  background-image: url("./assets/textures/silk-twill.svg") !important;
+  background-size: 8px 8px !important;
+  border: 1px solid rgba(197, 173, 145, 0.28) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85) !important;
+  opacity: 0 !important;
+  transform: translateY(-8px) !important;
+  pointer-events: none !important;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  z-index: 48 !important;
+}
+
+body.the-chamber-active.chamber-vault-open #top-bar {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  pointer-events: auto !important;
+}
+
+body.the-chamber-active #top-settings-holder {
+  width: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 统一未被第三方插件隐藏的图标为香槟金单色风格 */
+body.the-chamber-active #top-settings-holder .drawer-icon {
+  color: var(--ch-champagne) !important;
+  opacity: 0.88 !important;
+  padding: 8px 10px !important;
+  border-radius: 2px !important;
+}
+
+body.the-chamber-active #top-settings-holder .drawer-icon.openIcon {
+  color: var(--ch-ivory) !important;
+  background: rgba(84, 29, 42, 0.45) !important;
+}
+
+/* 原生弹出的 Drawer 内容面板确保在最上层且贴合暗室视觉 */
+body.the-chamber-active #top-bar .drawer-content {
+  background-color: #161413 !important;
+  border: 1px solid var(--ch-graphite) !important;
+  color: var(--ch-ivory-prose) !important;
+  max-height: calc(var(--ch-vvh, 100dvh) - var(--ch-header-h) - 100px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   04. 聊天内容区 — Editorial Bedroom (无气泡、长文优先、丝绸滚边)
+   -------------------------------------------------------------------------- */
+body.the-chamber-active #chat {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 14px 18px 22px 18px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  border: none !important;
+  background: transparent !important;
+  -webkit-overflow-scrolling: touch;
+  /* 边缘丝绒柔滑渐隐：避免文字被上下栏生硬截断 */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+
+/* 彻底抹除原生气泡感与消息内头像（头像只存在于顶部切口） */
+body.the-chamber-active .mes {
+  position: relative !important;
+  display: block !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  padding: 18px 0 22px 0 !important;
+}
+
+/* 消息组之间：低对比度消隐线 + 高定菱形搭扣 */
+body.the-chamber-active .mes + .mes::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-image:
+    url("./assets/icons/clasp-divider.svg"),
+    linear-gradient(90deg, transparent 0%, rgba(48, 43, 41, 0.85) 20%, transparent 46%, transparent 54%, rgba(48, 43, 41, 0.85) 80%, transparent 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: center center, center center;
+  background-size: 16px 8px, 100% 1px;
+  pointer-events: none;
+}
+
+body.the-chamber-active .mesAvatarWrapper,
+body.the-chamber-active .mes .avatar {
+  display: none !important;
+}
+
+body.the-chamber-active .mes_block {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+/* 说话人姓名与时间戳行 */
+body.the-chamber-active .ch_name {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 9px 0 !important;
+  padding: 0 !important;
+}
+
+body.the-chamber-active .ch_name > div:first-child,
+body.the-chamber-active .name_text {
+  font-family: var(--ch-font-display) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--ch-champagne) !important;
+  opacity: 0.92;
+}
+
+body.the-chamber-active .timestamp {
+  font-family: var(--ch-font-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.04em !important;
+  color: var(--ch-rosewood-muted) !important;
+  opacity: 0.58 !important;
+}
+
+/* 方案 A：消息头右侧极淡“···”锁扣触发器（防误触） */
+body.the-chamber-active .chamber-mes-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ch-rosewood-muted);
+  opacity: 0.52;
+  font-family: var(--ch-font-mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+body.the-chamber-active .mes.chamber-actions-open .chamber-mes-trigger {
+  opacity: 1;
+  color: var(--ch-champagne);
+}
+
+/* 历史消息默认隐藏原生操作按钮，点击 ··· 展开微操作条 */
+body.the-chamber-active .mes .mes_buttons {
+  display: none !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 8px 0 !important;
+  padding: 4px 8px !important;
+  background: rgba(29, 27, 26, 0.85) !important;
+  border: 1px solid var(--ch-graphite) !important;
+  border-radius: 2px !important;
+}
+
+body.the-chamber-active .mes.chamber-actions-open .mes_buttons {
+  display: inline-flex !important;
+  float: right;
+}
+
+body.the-chamber-active .mes .mes_buttons .mes_button {
+  color: var(--ch-rosewood-muted) !important;
+  opacity: 0.85 !important;
+  font-size: 12px !important;
+}
+
+body.the-chamber-active .mes .mes_buttons .mes_button:active {
+  color: var(--ch-champagne) !important;
+}
+
+/* --------------------------------------------------------------------------
+   05. 用户消息 — 右侧酒红真丝滚边与暗红溢光（无背景色块）
+   -------------------------------------------------------------------------- */
+body.the-chamber-active .mes[is_user="true"] {
+  padding-right: 13px !important;
+  background-image: radial-gradient(
+    ellipse 90px 100% at 100% 45%,
+    rgba(84, 29, 42, 0.17) 0%,
+    rgba(84, 29, 42, 0.04) 55%,
+    transparent 100%
+  ) !important;
+}
+
+/* 最右侧 2px 垂直真丝滚边，顶端与底端带极细金属线头 */
+body.the-chamber-active .mes[is_user="true"]::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 22px;
+  right: 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--ch-champagne) 0%,
+    var(--ch-burgundy) 14%,
+    var(--ch-oxblood) 82%,
+    rgba(197, 173, 145, 0.45) 100%
+  );
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+body.the-chamber-active .mes[is_user="true"] .ch_name {
+  flex-direction: row-reverse !important;
+}
+
+body.the-chamber-active .mes[is_user="true"] .name_text {
+  color: var(--ch-burgundy) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   06. 中文排版与舒适度导向的对白/叙述层级
+   -------------------------------------------------------------------------- */
+body.the-chamber-active .mes_text {
+  font-family: var(--ch-font-body) !important;
+  font-size: 15.5px !important;
+  line-height: 1.78 !important;
+  letter-spacing: 0 !important; /* 中文正文不强制字距 */
+  text-align: left !important;
+  color: var(--ch-ivory-prose) !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+body.the-chamber-active .mes_text p {
+  margin: 0 0 0.88em 0 !important;
+  text-indent: 0 !important;
+}
+
+body.the-chamber-active .mes_text p:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* 角色对白：提纯暖象牙白（温和提亮，不闪烁、不加粗破坏宋体/黑体笔画） */
+body.the-chamber-active .mes_text q,
+body.the-chamber-active .mes_text .chamber-dialogue {
+  color: var(--ch-ivory-dialogue) !important;
+  quotes: none;
+}
+
+/* 动作 / 心理 / 触碰描写 (*斜体*)：玫瑰木温润色调 */
+body.the-chamber-active .mes_text em,
+body.the-chamber-active .mes_text i {
+  color: var(--ch-rosewood) !important;
+  font-style: italic;
+}
+
+body.the-chamber-active .mes_text strong,
+body.the-chamber-active .mes_text b {
+  color: var(--ch-ivory) !important;
+  font-weight: 600 !important;
+}
+
+/* Markdown 标题融入正文流 */
+body.the-chamber-active .mes_text h1,
+body.the-chamber-active .mes_text h2,
+body.the-chamber-active .mes_text h3,
+body.the-chamber-active .mes_text h4 {
+  font-family: var(--ch-font-display) !important;
+  color: var(--ch-champagne) !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  margin: 1.1em 0 0.55em 0 !important;
+  border: none !important;
+}
+
+body.the-chamber-active .mes_text h1 { font-size: 19px !important; }
+body.the-chamber-active .mes_text h2 { font-size: 17px !important; }
+body.the-chamber-active .mes_text h3 { font-size: 15.5px !important; }
+
+/* 列表 */
+body.the-chamber-active .mes_text ul,
+body.the-chamber-active .mes_text ol {
+  margin: 0.6em 0 0.9em 0 !important;
+  padding-left: 1.35em !important;
+}
+body.the-chamber-active .mes_text li {
+  margin-bottom: 0.35em !important;
+}
+body.the-chamber-active .mes_text li::marker {
+  color: var(--ch-burgundy);
+}
+
+/* 引用块：Tom Ford 香水瓶玻璃标签风格 */
+body.the-chamber-active .mes_text blockquote {
+  position: relative;
+  margin: 0.9em 0 !important;
+  padding: 10px 14px !important;
+  background-color: #161413 !important;
+  border: 1px solid var(--ch-graphite) !important;
+  border-left: 2px solid var(--ch-burgundy) !important;
+  border-radius: 1.5px !important;
+  color: var(--ch-ivory-prose) !important;
+}
+
+/* 深色代码区域 */
+body.the-chamber-active .mes_text pre {
+  margin: 0.85em 0 !important;
+  padding: 12px 14px !important;
+  background-color: #0b0a09 !important;
+  border: 1px solid var(--ch-graphite) !important;
+  border-radius: 2px !important;
+  overflow-x: auto !important;
+  font-family: var(--ch-font-mono) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+}
+
+body.the-chamber-active .mes_text :not(pre) > code {
+  font-family: var(--ch-font-mono) !important;
+  font-size: 0.88em !important;
+  padding: 1px 5px !important;
+  background: rgba(48, 43, 41, 0.55) !important;
+  border-radius: 2px !important;
+  color: var(--ch-champagne) !important;
+}
+
+/* --------------------------------------------------------------------------
+   07. Swipe 切换器 — 仅最后一条消息展示，机械腕表表冠刻度
+   -------------------------------------------------------------------------- */
+body.the-chamber-active .mes:not(.last_mes) .swipe_left,
+body.the-chamber-active .mes:not(.last_mes) .swipe_right,
+body.the-chamber-active .mes:not(.last_mes) .swipes-counter {
+  display: none !important;
+}
+
+body.the-chamber-active .mes.last_mes .swipe_left,
+body.the-chamber-active .mes.last_mes .swipe_right {
+  color: var(--ch-champagne) !important;
+  opacity: 0.55 !important;
+  padding: 4px 8px !important;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+body.the-chamber-active .mes.last_mes .swipe_left:active,
+body.the-chamber-active .mes.last_mes .swipe_right:active {
+  opacity: 1 !important;
+  color: var(--ch-ivory) !important;
+}
+
+body.the-chamber-active .mes.last_mes .swipes-counter {
+  font-family: var(--ch-font-mono) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em !important;
+  color: var(--ch-rosewood-muted) !important;
+  opacity: 0.72 !important;
+}
+
+/* 编辑态输入框 */
+body.the-chamber-active .edit_textarea {
+  width: 100% !important;
+  background: var(--ch-welt) !important;
+  color: var(--ch-ivory) !important;
+  border: 1px solid var(--ch-burgundy) !important;
+  border-radius: 2px !important;
+  padding: 10px 12px !important;
+  font-family: var(--ch-font-body) !important;
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+}
+
+/* --------------------------------------------------------------------------
+   08. 底部输入区 — Single-Row Weighted Latch
+   -------------------------------------------------------------------------- */
+body.the-chamber-active #form_sheld {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 8px 12px max(10px, env(safe-area-inset-bottom)) 12px !important;
+  background-color: var(--ch-carbon) !important;
+  background-image:
+    linear-gradient(180deg, rgba(240, 232, 220, 0.04) 0%, transparent 18%),
+    url("./assets/textures/silk-twill.svg") !important;
+  background-size: 100% 100%, 8px 8px !important;
+  border-top: 1px solid var(--ch-graphite) !important;
+  z-index: 40 !important;
+}
+
+body.the-chamber-active.chamber-kbd-open #form_sheld {
+  padding-bottom: 8px !important;
+}
+
+body.the-chamber-active #send_form {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-end !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 隐藏魔法棒按钮 (#extensionsMenuButton)，不销毁节点 */
+body.the-chamber-active #extensionsMenuButton {
+  display: none !important;
+}
+
+body.the-chamber-active #leftSendForm,
+body.the-chamber-active #rightSendForm {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 左侧三横菜单：定制不等长高定褶裥线 (Tailor Pleats) */
+body.the-chamber-active #options_button {
+  position: relative !important;
+  width: 34px !important;
+  height: 36px !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: transparent !important;
+  border: none !important;
+  cursor: pointer;
+}
+
+body.the-chamber-active #options_button::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 8px !important;
+  top: 11px !important;
+  width: 17px !important;
+  height: 1.4px !important;
+  background: var(--ch-champagne) !important;
+  box-shadow:
+    0 6px 0 0 var(--ch-champagne),
+    0 12px 0 0 var(--ch-champagne) !important;
+  clip-path: polygon(
+    0 0, 100% 0, 100% 2px, 0 2px,
+    0 6px, 68% 6px, 68% 8px, 0 8px,
+    0 12px, 100% 12px, 100% 14px, 0 14px
+  );
+  transition: opacity 0.15s ease;
+}
+
+/* 中间输入槽：西装暗袋切口 (The Velvet Slit) */
+body.the-chamber-active #send_textarea {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  max-height: 120px !important;
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  background-color: var(--ch-welt) !important;
+  color: var(--ch-ivory) !important;
+  border: 1px solid rgba(48, 43, 41, 0.85) !important;
+  border-bottom: 1px solid rgba(197, 173, 145, 0.2) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+  font-family: var(--ch-font-body) !important;
+  font-size: 16px !important; /* 防止 Android Chrome 自动放大 */
+  line-height: 1.38 !important;
+  resize: none !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+body.the-chamber-active #send_textarea::placeholder {
+  color: var(--ch-rosewood-muted) !important;
+  opacity: 0.45 !important;
+  font-style: italic;
+}
+
+body.the-chamber-active #send_textarea:focus {
+  outline: none !important;
+  border-color: var(--ch-graphite) !important;
+  border-bottom-color: var(--ch-burgundy) !important;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    0 1px 0 0 rgba(197, 173, 145, 0.25) !important;
+}
+
+/* 右侧发送钮：平时为休眠石墨扣，有输入内容时点亮酒红漆面宝石 */
+body.the-chamber-active #send_but,
+body.the-chamber-active #mes_stop {
+  position: relative !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 2px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: #23201F !important;
+  border: 1px solid rgba(197, 173, 145, 0.22) !important;
+  transition: all 0.22s ease !important;
+}
+
+body.the-chamber-active #send_but::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-top: 1.8px solid var(--ch-rosewood-muted);
+  border-right: 1.8px solid var(--ch-rosewood-muted);
+  transform: rotate(-45deg) translate(-1px, 1px);
+  transition: border-color 0.22s ease;
+}
+
+body.the-chamber-active #send_form.chamber-has-text #send_but {
+  background: linear-gradient(145deg, var(--ch-burgundy) 0%, var(--ch-oxblood) 100%) !important;
+  border-color: rgba(197, 173, 145, 0.65) !important;
+  box-shadow: 0 2px 10px rgba(84, 29, 42, 0.65) !important;
+}
+
+body.the-chamber-active #send_form.chamber-has-text #send_but::before {
+  border-color: var(--ch-ivory);
+}
+
+/* Stop 按钮 */
+body.the-chamber-active #mes_stop {
+  background: rgba(84, 29, 42, 0.85) !important;
+  border-color: var(--ch-champagne) !important;
+}
+
+body.the-chamber-active #mes_stop::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--ch-ivory);
+  border-radius: 1px;
+}
+
+/* 折叠原生底栏菜单 (#options) 保持暗室奢侈品格调 */
+body.the-chamber-active #options {
+  background-color: #161413 !important;
+  border: 1px solid rgba(197, 173, 145, 0.28) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
+  color: var(--ch-ivory-prose) !important;
+}
