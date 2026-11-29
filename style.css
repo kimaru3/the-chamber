@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE CHAMBER · Privé (v1.3)
+   THE CHAMBER · Privé (v1.4)
    Android Chrome Portrait · Black / Ivory / Burgundy
    ========================================================================== */
 
@@ -44,6 +44,7 @@
   --ch-rosewood-muted: #A78A85;
   --ch-oxblood: #541D2A;
   --ch-burgundy: #762F40;
+  --ch-burgundy-label: #963D52;
   --ch-crimson-silk: #8C3348;
   --ch-champagne: #C5AD91;
 
@@ -281,7 +282,7 @@ body.chamber-drawer-open #chamber-vault-toggle {
 }
 
 /* --------------------------------------------------------------------------
-   03. 原生顶栏全收纳 — 图标托盘与菜单面板彻底解耦（兼容第三方插件与内部组件）
+   03. 原生顶栏全收纳
    -------------------------------------------------------------------------- */
 #chamber-vault-backdrop {
   position: fixed;
@@ -324,7 +325,6 @@ body.the-chamber-active #top-bar {
   z-index: 3000 !important;
 }
 
-/* 只要没处于“图标条展开”状态（包括聊天态、或已经点进了某个菜单面板），图标条彻底退场 */
 body.the-chamber-active:not(.chamber-vault-open) #top-settings-holder {
   position: static !important;
   width: 0 !important;
@@ -351,7 +351,6 @@ body.the-chamber-active:not(.chamber-vault-open) #top-bar > :not(#top-settings-h
   pointer-events: none !important;
 }
 
-/* 图标托盘展开态（尚未点进具体面板前） */
 body.the-chamber-active.chamber-vault-open #top-settings-holder {
   position: fixed !important;
   top: calc(var(--ch-vvo, 0px) + var(--ch-header-h)) !important;
@@ -402,7 +401,6 @@ body.the-chamber-active #top-settings-holder .drawer-icon.openIcon {
   background: rgba(84, 29, 42, 0.65) !important;
 }
 
-/* 精准命中顶层导航抽屉本身，绝不波及内部嵌套子组件 */
 body.the-chamber-active #top-settings-holder > .drawer > .drawer-content.openDrawer {
   position: fixed !important;
   top: calc(var(--ch-vvo, 0px) + var(--ch-header-h) + 6px) !important;
@@ -435,13 +433,12 @@ body.the-chamber-active #top-settings-holder > .drawer > .drawer-content.closedD
   pointer-events: none !important;
 }
 
-/* 确保原生面板内的 Select2 下拉选项与模态窗始终浮在面板上方可点击 */
 body.the-chamber-active .select2-container--open {
   z-index: 4500 !important;
 }
 
 /* --------------------------------------------------------------------------
-   04. 聊天内容区 — 左右完全对称（零 Swipe 右侧占列）
+   04. 聊天内容区 — 双方名字放大、无气泡、完全对称
    -------------------------------------------------------------------------- */
 body.the-chamber-active #chat {
   flex: 1 1 auto !important;
@@ -510,23 +507,25 @@ body.the-chamber-active .mes_block {
 }
 
 body.the-chamber-active .ch_name {
+  position: relative;
   display: flex !important;
   align-items: baseline !important;
   justify-content: space-between !important;
   gap: 8px !important;
   width: 100% !important;
-  margin: 0 0 9px 0 !important;
+  margin: 0 0 10px 0 !important;
   padding: 0 !important;
 }
 
+/* 角色名字体放大至 15.5px，极具刊头存在感 */
 body.the-chamber-active .ch_name > div:first-child,
 body.the-chamber-active .name_text {
   font-family: var(--ch-font-display) !important;
-  font-size: 13px !important;
+  font-size: 15.5px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.06em !important;
+  letter-spacing: 0.04em !important;
   color: var(--ch-champagne) !important;
-  opacity: 0.92;
+  opacity: 0.96;
 }
 
 body.the-chamber-active .timestamp {
@@ -585,39 +584,59 @@ body.the-chamber-active .mes .mes_buttons .mes_button {
 }
 
 /* --------------------------------------------------------------------------
-   05. 用户消息 — 右侧齐眉短切酒红标记
+   05. 用户消息 — 贯穿整条消息的“高定酒红直角滚边 (┐)”
    -------------------------------------------------------------------------- */
 body.the-chamber-active .mes[is_user="true"] {
-  padding-right: 12px !important;
+  padding-right: 13px !important;
   background-image: radial-gradient(
-    ellipse 85px 80% at 100% 35%,
-    rgba(84, 29, 42, 0.16) 0%,
+    ellipse 95px 85% at 100% 35%,
+    rgba(84, 29, 42, 0.15) 0%,
     rgba(84, 29, 42, 0.03) 55%,
     transparent 100%
   ) !important;
 }
 
+/* 贯穿整条用户消息右侧的 2px 酒红丝绸包边 */
 body.the-chamber-active .mes[is_user="true"]::after {
   content: "";
   position: absolute;
   top: 20px;
+  bottom: 20px;
   right: 0;
-  width: 2.5px;
-  height: 22px;
-  background: linear-gradient(180deg, var(--ch-champagne) 0%, var(--ch-burgundy) 45%, var(--ch-oxblood) 100%);
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--ch-burgundy) 0%,
+    var(--ch-oxblood) 70%,
+    transparent 100%
+  );
   border-radius: 1px;
   pointer-events: none;
 }
 
 body.the-chamber-active .mes[is_user="true"] .ch_name {
   flex-direction: row-reverse !important;
+  padding-bottom: 6px !important;
+  margin-bottom: 8px !important;
 }
 
+/* 用户名下方右侧引出的一道水平酒红细线，与右侧竖边组成明显的“┐”剪裁包边 */
+body.the-chamber-active .mes[is_user="true"] .ch_name::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: -13px;
+  width: 44%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(118, 47, 64, 0.85) 100%);
+  pointer-events: none;
+}
+
+/* 用户名字体放大至 14.5px */
 body.the-chamber-active .mes[is_user="true"] .name_text {
-  color: var(--ch-burgundy) !important;
-  font-size: 12px !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase;
+  color: var(--ch-burgundy-label) !important;
+  font-size: 14.5px !important;
+  letter-spacing: 0.07em !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -775,7 +794,7 @@ body.the-chamber-active .edit_textarea {
 }
 
 /* --------------------------------------------------------------------------
-   08. 底部输入区 — 垂直严格居中、无内框杂线、红色系向右发送锐标
+   08. 底部输入区 — 彻底接管 #nonQRFormItems，零内框杂线、绝对水平居中
    -------------------------------------------------------------------------- */
 body.the-chamber-active #form_sheld {
   flex: 0 0 auto !important;
@@ -789,7 +808,10 @@ body.the-chamber-active #form_sheld {
     linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 18%),
     url("./assets/textures/silk-twill.svg") !important;
   background-size: 100% 100%, 8px 8px !important;
+  border: none !important;
   border-top: 1px solid var(--ch-graphite) !important;
+  box-shadow: none !important;
+  outline: none !important;
   z-index: 40 !important;
 }
 
@@ -798,18 +820,25 @@ body.the-chamber-active.chamber-kbd-open #form_sheld {
   padding-bottom: 7px !important;
 }
 
-body.the-chamber-active #send_form {
+body.the-chamber-active #send_form,
+body.the-chamber-active #send_form:focus-within,
+body.the-chamber-active #nonQRFormItems,
+body.the-chamber-active #nonQRFormItems:focus-within {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
+  justify-content: space-between !important;
   gap: 8px !important;
   width: 100% !important;
   min-height: 36px !important;
   margin: 0 !important;
   padding: 0 !important;
   background: transparent !important;
+  background-image: none !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
+  border-radius: 0 !important;
 }
 
 body.the-chamber-active #extensionsMenuButton {
@@ -822,12 +851,15 @@ body.the-chamber-active #rightSendForm {
   align-items: center !important;
   justify-content: center !important;
   flex: 0 0 auto !important;
+  width: auto !important;
   height: 36px !important;
   margin: 0 !important;
   padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
-/* 左侧三横菜单：垂直对齐且不抢占空间 */
 body.the-chamber-active #options_button {
   position: relative !important;
   width: 32px !important;
@@ -838,6 +870,8 @@ body.the-chamber-active #options_button {
   color: transparent !important;
   background: transparent !important;
   border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   cursor: pointer;
 }
 
@@ -859,10 +893,16 @@ body.the-chamber-active #options_button::before {
   );
 }
 
-/* 中间输入区：彻底去框化，直接无缝融入 #1D1B1A 暗色丝绒条 */
-body.the-chamber-active #send_textarea {
+/* 彻底清除 Chrome 原生控件外观及酒馆各种聚焦细框 */
+body.the-chamber-active textarea#send_textarea,
+body.the-chamber-active textarea#send_textarea:focus,
+body.the-chamber-active textarea#send_textarea:focus-visible,
+body.the-chamber-active textarea#send_textarea:active {
+  -webkit-appearance: none !important;
+  appearance: none !important;
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  width: 100% !important;
   height: 36px !important;
   min-height: 36px !important;
   max-height: 112px !important;
@@ -870,9 +910,11 @@ body.the-chamber-active #send_textarea {
   padding: 7px 6px !important;
   box-sizing: border-box !important;
   background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   color: var(--ch-ivory) !important;
-  border: none !important;
-  outline: none !important;
+  border: 0 solid transparent !important;
+  outline: 0 none transparent !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   font-family: var(--ch-font-body) !important;
@@ -888,14 +930,6 @@ body.the-chamber-active #send_textarea::placeholder {
   font-style: italic;
 }
 
-body.the-chamber-active #send_textarea:focus,
-body.the-chamber-active #send_textarea:focus-visible {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-/* 右侧发送与停止键：严格互斥，全面采用红色系 (Oxblood / Burgundy) + 向右锐角箭矢 */
 body.the-chamber-active #send_but.displayNone {
   display: none !important;
 }
@@ -924,7 +958,6 @@ body.the-chamber-active #mes_stop > * {
   display: none !important;
 }
 
-/* 休眠态发送键：深邃 Oxblood 暗红底 + 微弱酒红描边 + 玫瑰木向右锐角矢 */
 body.the-chamber-active #send_but {
   background: rgba(84, 29, 42, 0.48) !important;
   border: 1px solid rgba(118, 47, 64, 0.72) !important;
@@ -940,7 +973,6 @@ body.the-chamber-active #send_but::before {
   transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
-/* 激活态发送键（有文字时）：漆面酒红光泽 + 象牙白锐角箭矢 */
 body.the-chamber-active #send_form.chamber-has-text #send_but {
   background: linear-gradient(135deg, var(--ch-crimson-silk) 0%, var(--ch-oxblood) 100%) !important;
   border-color: rgba(197, 173, 145, 0.55) !important;
@@ -955,7 +987,6 @@ body.the-chamber-active #send_but:active {
   transform: scale(0.93);
 }
 
-/* 生成中 Stop 键：正红深酒色 + 象牙微方晶 */
 body.the-chamber-active #mes_stop {
   background: linear-gradient(135deg, var(--ch-burgundy) 0%, var(--ch-oxblood) 100%) !important;
   border: 1px solid rgba(197, 173, 145, 0.65) !important;
