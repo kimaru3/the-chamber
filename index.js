@@ -1,5 +1,5 @@
 /**
- * THE CHAMBER · Privé
+ * THE CHAMBER · Privé (Fixed v1.1)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
@@ -15,10 +15,6 @@ function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
 }
 
-/**
- * 1. Android Chrome 竖屏视口与软键盘精确引擎
- *    防止地址栏伸缩及键盘弹出时挤压遮挡最后一条消息
- */
 function bindViewportEngine() {
     const root = document.documentElement;
     const chatEl = document.getElementById('chat');
@@ -64,9 +60,12 @@ function bindViewportEngine() {
     syncViewport();
 }
 
-/**
- * 2. 构建顶部身份栏 (Identity Header) 与丝绒抽屉遮罩
- */
+function closeVault() {
+    document.body.classList.remove(VAULT_OPEN_CLASS);
+    const toggleBtn = document.getElementById('chamber-vault-toggle');
+    toggleBtn?.setAttribute('aria-expanded', 'false');
+}
+
 function ensureChamberChrome() {
     const sheld = document.getElementById('sheld');
     if (!sheld) return;
@@ -91,10 +90,12 @@ function ensureChamberChrome() {
                     <div id="chamber-char-sub">PRIVÉ · STANDBY</div>
                 </div>
             </div>
-            <button id="chamber-vault-toggle" type="button" aria-label="Toggle Menu" aria-expanded="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-                    <rect x="4" y="4" width="16" height="16" rx="1"/>
-                    <path d="M9 12h6M12 9v6"/>
+            <button id="chamber-vault-toggle" type="button" aria-label="Toolbar Menu" aria-expanded="false" title="Menu Vault">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+                    <rect x="2" y="2" width="4.5" height="4.5" rx="0.5"/>
+                    <rect x="9.5" y="2" width="4.5" height="4.5" rx="0.5"/>
+                    <rect x="2" y="9.5" width="4.5" height="4.5" rx="0.5"/>
+                    <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="0.5"/>
                 </svg>
             </button>
         `;
@@ -102,32 +103,23 @@ function ensureChamberChrome() {
 
         const toggleBtn = document.getElementById('chamber-vault-toggle');
         toggleBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             const open = document.body.classList.toggle(VAULT_OPEN_CLASS);
             toggleBtn.setAttribute('aria-expanded', String(open));
         });
 
-        // 当用户在抽屉中点击任意工具开关后，如果打开的是侧边/浮层面板则保留交互，
-        // 点击页面空白遮罩会自动关闭；也可以在关闭抽屉图标时同步收起
-        const topBar = document.getElementById('top-bar');
-        topBar?.addEventListener('click', (e) => {
+        // 在收纳托盘中点开任意菜单抽屉时，自动收起托盘避免遮挡展开后的面板
+        const holder = document.getElementById('top-settings-holder');
+        holder?.addEventListener('click', (e) => {
             const target = e.target;
-            if (target instanceof Element && target.closest('.drawer-icon')) {
-                // 让原生 drawer 逻辑先触发，仅保留流畅交互
+            if (target instanceof Element && target.closest('.drawer-toggle')) {
+                setTimeout(() => closeVault(), 60);
             }
         });
     }
 }
 
-function closeVault() {
-    document.body.classList.remove(VAULT_OPEN_CLASS);
-    const toggleBtn = document.getElementById('chamber-vault-toggle');
-    toggleBtn?.setAttribute('aria-expanded', 'false');
-}
-
-/**
- * 3. 同步角色肖像与身份标签到极窄切口
- */
 function syncCharacterIdentity() {
     const ctx = getCtx();
     const portraitEl = document.getElementById('chamber-portrait');
@@ -155,7 +147,6 @@ function syncCharacterIdentity() {
         }
     }
 
-    // 回退策略：若未直接取到头像路径，抓取聊天区最后一条非用户消息的原生头像 src
     if (!avatarSrc) {
         const lastCharAvatar = document.querySelector('#chat .mes[is_user="false"]:last-of-type .avatar img');
         if (lastCharAvatar?.getAttribute('src')) {
@@ -176,11 +167,7 @@ function syncCharacterIdentity() {
     }
 }
 
-/**
- * 4. 对白高亮处理器：安全识别 “...” / 「...」 / "..."，绝不破坏 HTML 与代码块
- */
 function highlightDialoguesInFragment(rootNode) {
-    const BLOCK_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE']);
     const SKIP_TAGS = new Set(['PRE', 'CODE', 'A', 'Q', 'SCRIPT', 'STYLE']);
 
     const wrapQuotesInBlock = (block) => {
@@ -203,7 +190,6 @@ function highlightDialoguesInFragment(rootNode) {
         }
         if (textNodes.length === 0) return;
 
-        // 统计直引号数量，仅在成对出现时匹配直引号，避免英文缩写或孤立符号误染整段
         const fullText = textNodes.map(n => n.nodeValue).join('');
         const straightCount = (fullText.match(/"/g) || []).length;
         const allowStraight = straightCount > 0 && straightCount % 2 === 0;
@@ -275,9 +261,6 @@ function registerMessagePipeline() {
     }
 }
 
-/**
- * 5. 方案 A：每条消息头部注入极简 ··· 锁扣触发器，点击展开微操作栏
- */
 function enhanceMessageElement(mesEl) {
     if (!mesEl || !(mesEl instanceof Element)) return;
 
@@ -307,7 +290,6 @@ function enhanceMessageElement(mesEl) {
         }
     }
 
-    // 兼容回退：如果核心未触发 messageFormatter，确保已渲染消息也完成对白分级
     const mesText = mesEl.querySelector('.mes_text');
     if (mesText && !mesText.dataset.chamberFormatted) {
         if (!mesText.querySelector('.chamber-dialogue')) {
@@ -321,9 +303,6 @@ function scanExistingMessages() {
     document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
 }
 
-/**
- * 6. 底部输入区质感状态：有内容时点亮酒红漆面发送宝石
- */
 function bindComposerState() {
     const sendForm = document.getElementById('send_form');
     const textarea = document.getElementById('send_textarea');
@@ -337,7 +316,6 @@ function bindComposerState() {
     textarea.addEventListener('input', updateState, { passive: true });
     textarea.addEventListener('change', updateState, { passive: true });
 
-    // 发送后立即熄灭宝石
     const sendBtn = document.getElementById('send_but');
     sendBtn?.addEventListener('click', () => {
         setTimeout(updateState, 60);
@@ -347,9 +325,6 @@ function bindComposerState() {
     updateState();
 }
 
-/**
- * 7. 初始化与事件绑定
- */
 function initChamber() {
     if (isInitialized) return;
     isInitialized = true;
@@ -382,6 +357,7 @@ function initChamber() {
 
         eventSource.on(eventTypes.CHAT_CHANGED, () => {
             closeVault();
+            document.body.classList.remove(GENERATING_CLASS);
             requestAnimationFrame(() => {
                 syncCharacterIdentity();
                 scanExistingMessages();
@@ -415,7 +391,6 @@ function initChamber() {
         eventSource.on(eventTypes.GENERATION_STOPPED, endGen);
     }
 
-    // 兜底监听：捕获动态流式插入的新消息节点
     const chatEl = document.getElementById('chat');
     if (chatEl) {
         const observer = new MutationObserver((mutations) => {
@@ -431,7 +406,6 @@ function initChamber() {
     }
 }
 
-// SillyTavern 扩展生命周期挂载
 export async function onActivate() {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initChamber, { once: true });
