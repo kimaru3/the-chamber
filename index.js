@@ -1,5 +1,5 @@
 /**
- * THE CHAMBER · Privé (v1.5)
+ * THE CHAMBER · Privé (v1.6)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
@@ -20,9 +20,15 @@ function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
 }
 
-function getApiDrawerToggle() {
-    const apiBlock = document.getElementById('rm_api_block');
-    return apiBlock?.closest('.drawer')?.querySelector('.drawer-toggle') ?? null;
+function triggerDrawerToggle(drawerEl) {
+    if (!drawerEl) return;
+    const icon = drawerEl.querySelector('.drawer-icon');
+    const toggle = drawerEl.querySelector('.drawer-toggle');
+    if (icon instanceof HTMLElement) {
+        icon.click();
+    } else if (toggle instanceof HTMLElement) {
+        toggle.click();
+    }
 }
 
 function syncDrawerState() {
@@ -99,10 +105,10 @@ function bindViewportEngine() {
 
 function closeVault() {
     document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content.openDrawer').forEach((panel) => {
-        const toggle = panel.closest('.drawer')?.querySelector('.drawer-toggle');
-        if (toggle instanceof HTMLElement) {
-            toggle.click();
-        } else {
+        const drawer = panel.closest('.drawer');
+        triggerDrawerToggle(drawer);
+        // 兜底：若原生未同步移出 openDrawer，强制归位
+        if (panel.classList.contains('openDrawer')) {
             panel.classList.remove('openDrawer');
             panel.classList.add('closedDrawer');
         }
@@ -160,15 +166,36 @@ function ensureChamberChrome() {
         `;
         sheld.prepend(header);
 
-        // 快捷按钮：直接触发原生 API 菜单抽屉（不影响四宫格内部的 API 菜单）
+        // 点击顶部左侧身份区域时，若菜单或图标栏处于打开状态，也顺手收回
+        const leftIdentity = header.querySelector('.chamber-id-left');
+        leftIdentity?.addEventListener('click', () => {
+            if (
+                document.body.classList.contains(VAULT_OPEN_CLASS) ||
+                document.body.classList.contains(DRAWER_OPEN_CLASS)
+            ) {
+                closeVault();
+            }
+        });
+
+        // 袖扣按钮：未开则打开 API 菜单，已处于红底点开状态再按一次直接收回
         const apiBtn = document.getElementById('chamber-api-shortcut');
         apiBtn?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const apiToggle = getApiDrawerToggle();
-            if (apiToggle instanceof HTMLElement) {
-                apiToggle.click();
+
+            const apiBlock = document.getElementById('rm_api_block');
+            const isApiOpen =
+                document.body.classList.contains(API_OPEN_CLASS) ||
+                Boolean(apiBlock?.classList.contains('openDrawer'));
+
+            if (isApiOpen) {
+                closeVault();
+                return;
             }
+
+            const apiDrawer = apiBlock?.closest('.drawer');
+            triggerDrawerToggle(apiDrawer);
+            requestAnimationFrame(() => syncDrawerState());
         });
 
         // 四宫格菜单总入口
@@ -411,9 +438,6 @@ function scanExistingMessages() {
     document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
 }
 
-/**
- * 保留“未连接API”之外，将输入提示替换为符合整体气质的私密暗语
- */
 function syncComposerPlaceholder(textarea) {
     if (!textarea) return;
     const current = textarea.getAttribute('placeholder') || '';
@@ -442,7 +466,6 @@ function bindComposerState() {
         setTimeout(updateState, 60);
     });
 
-    // 监听酒馆动态修改 placeholder 属性（例如连上/断开 API 时）
     const phObserver = new MutationObserver(() => syncComposerPlaceholder(textarea));
     phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
 
