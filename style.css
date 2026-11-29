@@ -3,35 +3,6 @@
    Android Chrome Portrait · Underwear Rib / Hosiery Mesh / Necktie Silk
    ========================================================================== */
 
-@font-face {
-  font-family: "ChamberDisplay";
-  src: url("./assets/fonts/PlayfairDisplay-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ChamberDisplay";
-  src: url("./assets/fonts/PlayfairDisplay-Italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ChamberSans";
-  src: url("./assets/fonts/Manrope-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "ChamberMono";
-  src: url("./assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   --ch-noir: #11100F;
   --ch-carbon: #1D1B1A;
