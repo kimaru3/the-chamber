@@ -415,11 +415,11 @@ body.the-chamber-active #top-settings-holder > .drawer > .drawer-content.openDra
   top: calc(var(--ch-vvo, 0px) + var(--ch-header-h) + 6px) !important;
   left: 8px !important;
   right: 8px !important;
-  bottom: 8px !important;
+  bottom: auto !important;
   width: auto !important;
   max-width: calc(100vw - 16px) !important;
-  height: calc(var(--ch-vvh, 100dvh) - var(--ch-header-h) - 14px) !important;
-  max-height: calc(var(--ch-vvh, 100dvh) - var(--ch-header-h) - 14px) !important;
+  height: auto !important;
+  max-height: calc(var(--ch-vvh, 100dvh) - var(--ch-header-h) - 18px) !important;
   margin: 0 !important;
   padding: 12px !important;
   box-sizing: border-box !important;
