@@ -1,5 +1,5 @@
 /**
- * THE CHAMBER · Privé (v1.6)
+ * THE CHAMBER · Privé (v1.7)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
@@ -31,9 +31,17 @@ function triggerDrawerToggle(drawerEl) {
     }
 }
 
+function isApiDrawerCurrentlyOpen() {
+    return (
+        document.body.classList.contains(API_OPEN_CLASS) ||
+        Boolean(document.getElementById('rm_api_block')?.classList.contains('openDrawer'))
+    );
+}
+
 function syncDrawerState() {
     const hasOpenDrawer = Boolean(
-        document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer'),
+        document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer') ||
+        document.getElementById('rm_api_block')?.classList.contains('openDrawer'),
     );
     const isApiOpen = Boolean(
         document.getElementById('rm_api_block')?.classList.contains('openDrawer'),
@@ -104,10 +112,17 @@ function bindViewportEngine() {
 }
 
 function closeVault() {
-    document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content.openDrawer').forEach((panel) => {
+    const openPanels = new Set([
+        ...document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content.openDrawer'),
+    ]);
+    const apiBlock = document.getElementById('rm_api_block');
+    if (apiBlock?.classList.contains('openDrawer')) {
+        openPanels.add(apiBlock);
+    }
+
+    openPanels.forEach((panel) => {
         const drawer = panel.closest('.drawer');
         triggerDrawerToggle(drawer);
-        // 兜底：若原生未同步移出 openDrawer，强制归位
         if (panel.classList.contains('openDrawer')) {
             panel.classList.remove('openDrawer');
             panel.classList.add('closedDrawer');
@@ -120,6 +135,48 @@ function closeVault() {
 
     document.getElementById('chamber-vault-toggle')?.setAttribute('aria-expanded', 'false');
     document.getElementById('chamber-api-shortcut')?.setAttribute('aria-expanded', 'false');
+}
+
+/**
+ * 防止酒馆原生 document pointerdown/mousedown 监听在 click 前抢先关闭菜单造成二次重开
+ */
+function bindGuardedHeaderButton(btn, isCurrentlyOpenFn, onOpenFn, onCloseFn) {
+    if (!btn) return;
+
+    const captureLock = (e) => {
+        if (!(e.target instanceof Element)) return;
+        if (!btn.contains(e.target)) return;
+
+        e.stopPropagation();
+        if (!btn.dataset.pressLocked) {
+            btn.dataset.pressLocked = '1';
+            btn.dataset.wasOpen = isCurrentlyOpenFn() ? '1' : '0';
+        }
+    };
+
+    ['pointerdown', 'touchstart', 'mousedown'].forEach((evt) => {
+        document.addEventListener(evt, captureLock, { capture: true, passive: true });
+    });
+
+    btn.addEventListener('pointercancel', () => {
+        delete btn.dataset.pressLocked;
+        delete btn.dataset.wasOpen;
+    });
+
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const wasOpen = btn.dataset.wasOpen === '1' || isCurrentlyOpenFn();
+        delete btn.dataset.pressLocked;
+        delete btn.dataset.wasOpen;
+
+        if (wasOpen) {
+            onCloseFn();
+        } else {
+            onOpenFn();
+        }
+    });
 }
 
 function ensureChamberChrome() {
@@ -166,7 +223,7 @@ function ensureChamberChrome() {
         `;
         sheld.prepend(header);
 
-        // 点击顶部左侧身份区域时，若菜单或图标栏处于打开状态，也顺手收回
+        // 点击顶部左侧身份区域时，若菜单或图标栏处于打开状态，顺手收回
         const leftIdentity = header.querySelector('.chamber-id-left');
         leftIdentity?.addEventListener('click', () => {
             if (
@@ -177,43 +234,32 @@ function ensureChamberChrome() {
             }
         });
 
-        // 袖扣按钮：未开则打开 API 菜单，已处于红底点开状态再按一次直接收回
+        // 袖扣按钮：按住即锁状态，再点红底精准收回
         const apiBtn = document.getElementById('chamber-api-shortcut');
-        apiBtn?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const apiBlock = document.getElementById('rm_api_block');
-            const isApiOpen =
-                document.body.classList.contains(API_OPEN_CLASS) ||
-                Boolean(apiBlock?.classList.contains('openDrawer'));
-
-            if (isApiOpen) {
-                closeVault();
-                return;
-            }
-
-            const apiDrawer = apiBlock?.closest('.drawer');
-            triggerDrawerToggle(apiDrawer);
-            requestAnimationFrame(() => syncDrawerState());
-        });
+        bindGuardedHeaderButton(
+            apiBtn,
+            isApiDrawerCurrentlyOpen,
+            () => {
+                const apiDrawer = document.getElementById('rm_api_block')?.closest('.drawer');
+                triggerDrawerToggle(apiDrawer);
+                requestAnimationFrame(() => syncDrawerState());
+            },
+            () => closeVault(),
+        );
 
         // 四宫格菜单总入口
         const toggleBtn = document.getElementById('chamber-vault-toggle');
-        toggleBtn?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const isVaultOpen = document.body.classList.contains(VAULT_OPEN_CLASS);
-            const isDrawerOpen = document.body.classList.contains(DRAWER_OPEN_CLASS);
-
-            if (isVaultOpen || isDrawerOpen) {
-                closeVault();
-            } else {
+        bindGuardedHeaderButton(
+            toggleBtn,
+            () =>
+                document.body.classList.contains(VAULT_OPEN_CLASS) ||
+                document.body.classList.contains(DRAWER_OPEN_CLASS),
+            () => {
                 document.body.classList.add(VAULT_OPEN_CLASS);
-                toggleBtn.setAttribute('aria-expanded', 'true');
-            }
-        });
+                toggleBtn?.setAttribute('aria-expanded', 'true');
+            },
+            () => closeVault(),
+        );
     }
 
     const holder = document.getElementById('top-settings-holder');
@@ -224,8 +270,7 @@ function ensureChamberChrome() {
                 if (
                     m.type === 'attributes' &&
                     m.target instanceof Element &&
-                    m.target.classList.contains('drawer-content') &&
-                    m.target.parentElement?.parentElement === holder
+                    m.target.classList.contains('drawer-content')
                 ) {
                     syncDrawerState();
                     break;
