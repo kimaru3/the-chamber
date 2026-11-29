@@ -1,13 +1,17 @@
 /**
- * THE CHAMBER · Privé (v1.3)
+ * THE CHAMBER · Privé (v1.5)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
 const CHAMBER_CLASS = 'the-chamber-active';
 const VAULT_OPEN_CLASS = 'chamber-vault-open';
 const DRAWER_OPEN_CLASS = 'chamber-drawer-open';
+const API_OPEN_CLASS = 'chamber-api-open';
 const GENERATING_CLASS = 'chamber-generating';
 const KBD_OPEN_CLASS = 'chamber-kbd-open';
+
+const CHAMBER_PLACEHOLDER = '私语，或越界……';
+const DISCONNECTED_RE = /未连接|not connected|no connection|disconnected|no api/i;
 
 let isInitialized = false;
 let baselineHeight = window.innerHeight;
@@ -16,24 +20,35 @@ function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
 }
 
-/**
- * 同步顶层菜单面板显隐状态：
- * 一旦任意原生顶栏面板 (.openDrawer) 打开，自动退场图标条 (chamber-vault-open -> false)，
- * 保持 chamber-drawer-open，避免图标栏滞留挡在菜单上方。
- */
+function getApiDrawerToggle() {
+    const apiBlock = document.getElementById('rm_api_block');
+    return apiBlock?.closest('.drawer')?.querySelector('.drawer-toggle') ?? null;
+}
+
 function syncDrawerState() {
     const hasOpenDrawer = Boolean(
         document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer'),
     );
+    const isApiOpen = Boolean(
+        document.getElementById('rm_api_block')?.classList.contains('openDrawer'),
+    );
+
     document.body.classList.toggle(DRAWER_OPEN_CLASS, hasOpenDrawer);
+    document.body.classList.toggle(API_OPEN_CLASS, isApiOpen);
+
     if (hasOpenDrawer) {
         document.body.classList.remove(VAULT_OPEN_CLASS);
     }
 
     const toggleBtn = document.getElementById('chamber-vault-toggle');
     if (toggleBtn) {
-        const active = document.body.classList.contains(VAULT_OPEN_CLASS) || hasOpenDrawer;
+        const active = document.body.classList.contains(VAULT_OPEN_CLASS) || (hasOpenDrawer && !isApiOpen);
         toggleBtn.setAttribute('aria-expanded', String(active));
+    }
+
+    const apiBtn = document.getElementById('chamber-api-shortcut');
+    if (apiBtn) {
+        apiBtn.setAttribute('aria-expanded', String(isApiOpen));
     }
 }
 
@@ -95,8 +110,10 @@ function closeVault() {
 
     document.body.classList.remove(VAULT_OPEN_CLASS);
     document.body.classList.remove(DRAWER_OPEN_CLASS);
-    const toggleBtn = document.getElementById('chamber-vault-toggle');
-    toggleBtn?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove(API_OPEN_CLASS);
+
+    document.getElementById('chamber-vault-toggle')?.setAttribute('aria-expanded', 'false');
+    document.getElementById('chamber-api-shortcut')?.setAttribute('aria-expanded', 'false');
 }
 
 function ensureChamberChrome() {
@@ -123,17 +140,38 @@ function ensureChamberChrome() {
                     <div id="chamber-char-sub">PRIVÉ · STANDBY</div>
                 </div>
             </div>
-            <button id="chamber-vault-toggle" type="button" aria-label="Toolbar Menu" aria-expanded="false" title="Menu Vault">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-                    <rect x="2" y="2" width="4.5" height="4.5" rx="0.5"/>
-                    <rect x="9.5" y="2" width="4.5" height="4.5" rx="0.5"/>
-                    <rect x="2" y="9.5" width="4.5" height="4.5" rx="0.5"/>
-                    <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="0.5"/>
-                </svg>
-            </button>
+            <div class="chamber-header-actions">
+                <button id="chamber-api-shortcut" class="chamber-header-btn" type="button" aria-label="API Chamber" aria-expanded="false" title="API Link">
+                    <svg viewBox="0 0 18 18" fill="none">
+                        <path d="M9 2.2L13.2 6.4L9 10.6L4.8 6.4L9 2.2Z" stroke="currentColor" stroke-width="1.25"/>
+                        <path d="M9 7.4L13.2 11.6L9 15.8L4.8 11.6L9 7.4Z" stroke="currentColor" stroke-width="1.25"/>
+                        <circle cx="9" cy="9" r="1.2" fill="#8C3348"/>
+                    </svg>
+                </button>
+                <button id="chamber-vault-toggle" class="chamber-header-btn" type="button" aria-label="Toolbar Menu" aria-expanded="false" title="Menu Vault">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+                        <rect x="2" y="2" width="4.5" height="4.5" rx="0.5"/>
+                        <rect x="9.5" y="2" width="4.5" height="4.5" rx="0.5"/>
+                        <rect x="2" y="9.5" width="4.5" height="4.5" rx="0.5"/>
+                        <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="0.5"/>
+                    </svg>
+                </button>
+            </div>
         `;
         sheld.prepend(header);
 
+        // 快捷按钮：直接触发原生 API 菜单抽屉（不影响四宫格内部的 API 菜单）
+        const apiBtn = document.getElementById('chamber-api-shortcut');
+        apiBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const apiToggle = getApiDrawerToggle();
+            if (apiToggle instanceof HTMLElement) {
+                apiToggle.click();
+            }
+        });
+
+        // 四宫格菜单总入口
         const toggleBtn = document.getElementById('chamber-vault-toggle');
         toggleBtn?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -151,7 +189,6 @@ function ensureChamberChrome() {
         });
     }
 
-    // 监听顶栏抽屉 class 变化，面板展开时自动退场图标条
     const holder = document.getElementById('top-settings-holder');
     if (holder && !holder.dataset.chamberObserved) {
         holder.dataset.chamberObserved = '1';
@@ -374,6 +411,19 @@ function scanExistingMessages() {
     document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
 }
 
+/**
+ * 保留“未连接API”之外，将输入提示替换为符合整体气质的私密暗语
+ */
+function syncComposerPlaceholder(textarea) {
+    if (!textarea) return;
+    const current = textarea.getAttribute('placeholder') || '';
+    const ctx = getCtx();
+    const isDisconnected = ctx?.onlineStatus === 'no_connection' || DISCONNECTED_RE.test(current);
+    if (!isDisconnected && current !== CHAMBER_PLACEHOLDER) {
+        textarea.setAttribute('placeholder', CHAMBER_PLACEHOLDER);
+    }
+}
+
 function bindComposerState() {
     const sendForm = document.getElementById('send_form');
     const textarea = document.getElementById('send_textarea');
@@ -392,7 +442,11 @@ function bindComposerState() {
         setTimeout(updateState, 60);
     });
 
-    textarea.placeholder = 'Speak softly...';
+    // 监听酒馆动态修改 placeholder 属性（例如连上/断开 API 时）
+    const phObserver = new MutationObserver(() => syncComposerPlaceholder(textarea));
+    phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
+
+    syncComposerPlaceholder(textarea);
     updateState();
 }
 
@@ -432,8 +486,15 @@ function initChamber() {
             requestAnimationFrame(() => {
                 syncCharacterIdentity();
                 scanExistingMessages();
+                syncComposerPlaceholder(document.getElementById('send_textarea'));
             });
         });
+
+        if (eventTypes.ONLINE_STATUS_CHANGED) {
+            eventSource.on(eventTypes.ONLINE_STATUS_CHANGED, () => {
+                setTimeout(() => syncComposerPlaceholder(document.getElementById('send_textarea')), 30);
+            });
+        }
 
         eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, onMessageUpdated);
         if (eventTypes.USER_MESSAGE_RENDERED) {

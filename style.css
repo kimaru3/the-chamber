@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE CHAMBER · Privé (v1.4)
+   THE CHAMBER · Privé (v1.5)
    Android Chrome Portrait · Black / Ivory / Burgundy
    ========================================================================== */
 
@@ -122,7 +122,7 @@ body.the-chamber-active #sheld {
 }
 
 /* --------------------------------------------------------------------------
-   02. 顶部身份栏 — Identity Header
+   02. 顶部身份栏 — Identity Header & 右侧双按钮（API 袖扣 + 四宫格）
    -------------------------------------------------------------------------- */
 body.the-chamber-active #chamber-header {
   position: relative;
@@ -134,12 +134,12 @@ body.the-chamber-active #chamber-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   background-color: var(--ch-carbon);
   background-image:
-    linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 45%, rgba(0, 0, 0, 0.28) 100%),
-    url("./assets/textures/silk-twill.svg");
-  background-size: 100% 100%, 8px 8px;
+    url("./assets/textures/silk-twill.svg"),
+    linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 50%, rgba(0, 0, 0, 0.25) 100%);
+  background-size: 10px 10px, 100% 100%;
   border-bottom: 1px solid var(--ch-graphite);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
   z-index: 60;
@@ -246,7 +246,15 @@ body.the-chamber-active.chamber-generating .chamber-slit-frame {
   text-overflow: ellipsis;
 }
 
-#chamber-vault-toggle {
+.chamber-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  z-index: 65;
+}
+
+.chamber-header-btn {
   position: relative;
   flex: 0 0 38px;
   width: 38px;
@@ -254,28 +262,29 @@ body.the-chamber-active.chamber-generating .chamber-slit-frame {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(17, 16, 15, 0.45);
+  background: rgba(17, 16, 15, 0.48);
   border: 1px solid rgba(197, 173, 145, 0.28);
   border-radius: 2px;
   color: var(--ch-champagne);
   padding: 0;
   cursor: pointer;
-  z-index: 65;
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
 }
 
-#chamber-vault-toggle:active {
+.chamber-header-btn:active {
   transform: scale(0.94);
 }
 
-#chamber-vault-toggle svg {
-  width: 16px;
-  height: 16px;
+.chamber-header-btn svg {
+  width: 17px;
+  height: 17px;
   pointer-events: none;
 }
 
+/* API 面板已打开时，高亮袖扣快捷键 */
+body.chamber-api-open #chamber-api-shortcut,
 body.chamber-vault-open #chamber-vault-toggle,
-body.chamber-drawer-open #chamber-vault-toggle {
+body.chamber-drawer-open:not(.chamber-api-open) #chamber-vault-toggle {
   border-color: var(--ch-burgundy);
   background: rgba(84, 29, 42, 0.58);
   color: var(--ch-ivory);
@@ -370,7 +379,7 @@ body.the-chamber-active.chamber-vault-open #top-settings-holder {
   gap: 8px !important;
   background-color: #1D1B1A !important;
   background-image: url("./assets/textures/silk-twill.svg") !important;
-  background-size: 8px 8px !important;
+  background-size: 10px 10px !important;
   border-bottom: 1px solid rgba(197, 173, 145, 0.28) !important;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78) !important;
   overflow: visible !important;
@@ -438,7 +447,7 @@ body.the-chamber-active .select2-container--open {
 }
 
 /* --------------------------------------------------------------------------
-   04. 聊天内容区 — 双方名字放大、无气泡、完全对称
+   04. 聊天内容区
    -------------------------------------------------------------------------- */
 body.the-chamber-active #chat {
   flex: 1 1 auto !important;
@@ -517,7 +526,6 @@ body.the-chamber-active .ch_name {
   padding: 0 !important;
 }
 
-/* 角色名字体放大至 15.5px，极具刊头存在感 */
 body.the-chamber-active .ch_name > div:first-child,
 body.the-chamber-active .name_text {
   font-family: var(--ch-font-display) !important;
@@ -584,7 +592,7 @@ body.the-chamber-active .mes .mes_buttons .mes_button {
 }
 
 /* --------------------------------------------------------------------------
-   05. 用户消息 — 贯穿整条消息的“高定酒红直角滚边 (┐)”
+   05. 用户消息 — 仅保留纵向酒红真丝包边
    -------------------------------------------------------------------------- */
 body.the-chamber-active .mes[is_user="true"] {
   padding-right: 13px !important;
@@ -596,7 +604,6 @@ body.the-chamber-active .mes[is_user="true"] {
   ) !important;
 }
 
-/* 贯穿整条用户消息右侧的 2px 酒红丝绸包边 */
 body.the-chamber-active .mes[is_user="true"]::after {
   content: "";
   position: absolute;
@@ -607,7 +614,7 @@ body.the-chamber-active .mes[is_user="true"]::after {
   background: linear-gradient(
     180deg,
     var(--ch-burgundy) 0%,
-    var(--ch-oxblood) 70%,
+    var(--ch-oxblood) 75%,
     transparent 100%
   );
   border-radius: 1px;
@@ -616,23 +623,8 @@ body.the-chamber-active .mes[is_user="true"]::after {
 
 body.the-chamber-active .mes[is_user="true"] .ch_name {
   flex-direction: row-reverse !important;
-  padding-bottom: 6px !important;
-  margin-bottom: 8px !important;
 }
 
-/* 用户名下方右侧引出的一道水平酒红细线，与右侧竖边组成明显的“┐”剪裁包边 */
-body.the-chamber-active .mes[is_user="true"] .ch_name::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  right: -13px;
-  width: 44%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(118, 47, 64, 0.85) 100%);
-  pointer-events: none;
-}
-
-/* 用户名字体放大至 14.5px */
 body.the-chamber-active .mes[is_user="true"] .name_text {
   color: var(--ch-burgundy-label) !important;
   font-size: 14.5px !important;
@@ -742,7 +734,7 @@ body.the-chamber-active .mes_text :not(pre) > code {
 }
 
 /* --------------------------------------------------------------------------
-   07. Swipe 切换器 — 仅在最后一条消息正下方水平右对齐展示
+   07. Swipe 切换器
    -------------------------------------------------------------------------- */
 body.the-chamber-active .mes:not(.last_mes) .chamber-swipe-bar,
 body.the-chamber-active .mes:not(.last_mes) .swipe_left,
@@ -794,34 +786,58 @@ body.the-chamber-active .edit_textarea {
 }
 
 /* --------------------------------------------------------------------------
-   08. 底部输入区 — 彻底接管 #nonQRFormItems，零内框杂线、绝对水平居中
+   08. 底部输入区 — 对称居中不沉底，斜纹织物直接铺在三枚控件背面
    -------------------------------------------------------------------------- */
 body.the-chamber-active #form_sheld {
   flex: 0 0 auto !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
-  padding: 7px 12px max(8px, env(safe-area-inset-bottom)) 12px !important;
+  padding: 11px 12px max(11px, env(safe-area-inset-bottom)) 12px !important;
   box-sizing: border-box !important;
   background-color: var(--ch-carbon) !important;
   background-image:
-    linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 18%),
-    url("./assets/textures/silk-twill.svg") !important;
-  background-size: 100% 100%, 8px 8px !important;
+    url("./assets/textures/silk-twill.svg"),
+    linear-gradient(180deg, rgba(240, 232, 220, 0.03) 0%, transparent 35%, rgba(0, 0, 0, 0.24) 100%) !important;
+  background-size: 10px 10px, 100% 100% !important;
   border: none !important;
-  border-top: 1px solid var(--ch-graphite) !important;
-  box-shadow: none !important;
+  border-top: 1px solid rgba(197, 173, 145, 0.22) !important;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45) !important;
   outline: none !important;
   z-index: 40 !important;
 }
 
 body.the-chamber-active.chamber-kbd-open #form_sheld {
-  padding-top: 7px !important;
-  padding-bottom: 7px !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
 
 body.the-chamber-active #send_form,
-body.the-chamber-active #send_form:focus-within,
+body.the-chamber-active #send_form:focus-within {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* 隐藏空辅助条（如空的 #qr--bar），避免把输入行顶到底部 */
+body.the-chamber-active #send_form > :not(#nonQRFormItems):empty,
+body.the-chamber-active #qr--bar:empty {
+  display: none !important;
+}
+
 body.the-chamber-active #nonQRFormItems,
 body.the-chamber-active #nonQRFormItems:focus-within {
   display: flex !important;
@@ -831,9 +847,11 @@ body.the-chamber-active #nonQRFormItems:focus-within {
   gap: 8px !important;
   width: 100% !important;
   min-height: 36px !important;
+  height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
   background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   border: none !important;
   outline: none !important;
@@ -863,7 +881,7 @@ body.the-chamber-active #rightSendForm {
 body.the-chamber-active #options_button {
   position: relative !important;
   width: 32px !important;
-  height: 34px !important;
+  height: 36px !important;
   margin: 0 !important;
   padding: 0 !important;
   font-size: 0 !important;
@@ -879,7 +897,7 @@ body.the-chamber-active #options_button::before {
   content: "" !important;
   position: absolute !important;
   left: 7px !important;
-  top: 10px !important;
+  top: 11px !important;
   width: 17px !important;
   height: 1.4px !important;
   background: var(--ch-champagne) !important;
@@ -893,7 +911,6 @@ body.the-chamber-active #options_button::before {
   );
 }
 
-/* 彻底清除 Chrome 原生控件外观及酒馆各种聚焦细框 */
 body.the-chamber-active textarea#send_textarea,
 body.the-chamber-active textarea#send_textarea:focus,
 body.the-chamber-active textarea#send_textarea:focus-visible,
@@ -907,7 +924,7 @@ body.the-chamber-active textarea#send_textarea:active {
   min-height: 36px !important;
   max-height: 112px !important;
   margin: 0 !important;
-  padding: 7px 6px !important;
+  padding: 7px 6px 9px 6px !important;
   box-sizing: border-box !important;
   background: transparent !important;
   background-color: transparent !important;
@@ -919,14 +936,13 @@ body.the-chamber-active textarea#send_textarea:active {
   border-radius: 0 !important;
   font-family: var(--ch-font-body) !important;
   font-size: 16px !important;
-  line-height: 22px !important;
+  line-height: 20px !important;
   resize: none !important;
-  vertical-align: middle !important;
 }
 
 body.the-chamber-active #send_textarea::placeholder {
   color: var(--ch-rosewood-muted) !important;
-  opacity: 0.45 !important;
+  opacity: 0.52 !important;
   font-style: italic;
 }
 
