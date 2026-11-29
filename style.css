@@ -1036,3 +1036,33 @@ body.the-chamber-active #options {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85) !important;
   color: var(--ch-ivory-prose) !important;
 }
+
+/* --------------------------------------------------------------------------
+   09. 修复白色圆点左右开关 (.switch / .toggle-switch / .slider)，不影响黑圆点开关
+   -------------------------------------------------------------------------- */
+body.the-chamber-active input[type="checkbox"] + .slider,
+body.the-chamber-active .switch .slider,
+body.the-chamber-active .toggle-switch .slider {
+  background-color: #1A1716 !important;
+  box-shadow: inset 0 0 0 1px #4A413E, inset 0 1px 4px rgba(0, 0, 0, 0.75) !important;
+}
+
+body.the-chamber-active input[type="checkbox"] + .slider::before,
+body.the-chamber-active .switch .slider::before,
+body.the-chamber-active .toggle-switch .slider::before {
+  background-color: #B5958E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65) !important;
+}
+
+body.the-chamber-active input[type="checkbox"]:checked + .slider,
+body.the-chamber-active .switch input:checked + .slider,
+body.the-chamber-active .toggle-switch input:checked + .slider {
+  background-color: #762F40 !important;
+  box-shadow: inset 0 0 0 1px rgba(197, 173, 145, 0.65), 0 0 8px rgba(118, 47, 64, 0.38) !important;
+}
+
+body.the-chamber-active input[type="checkbox"]:checked + .slider::before,
+body.the-chamber-active .switch input:checked + .slider::before,
+body.the-chamber-active .toggle-switch input:checked + .slider::before {
+  background-color: #F7F1E8 !important;
+}
