@@ -951,12 +951,17 @@ body.the-chamber-active #send_textarea::placeholder {
   font-style: italic;
 }
 
-body.the-chamber-active #send_but.displayNone {
-  display: none !important;
+body.the-chamber-active #send_but {
+  display: inline-flex;
 }
 
-body.the-chamber-active #send_but:not(.displayNone) {
-  display: inline-flex !important;
+body.the-chamber-active #send_but.displayNone,
+body.the-chamber-active #send_but[style*="display: none"],
+body.the-chamber-active #mes_stop.displayNone,
+body.the-chamber-active #mes_stop[style*="display: none"],
+body.the-chamber-active #rightSendForm:has(#mes_stop[style*="flex"]) #send_but,
+body.the-chamber-active #rightSendForm:has(#mes_stop[style*="block"]) #send_but {
+  display: none !important;
 }
 
 body.the-chamber-active #send_but,
