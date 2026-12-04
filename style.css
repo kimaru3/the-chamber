@@ -451,9 +451,7 @@ body.the-chamber-active #chat {
 
 body.the-chamber-active .mes {
   position: relative !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
+  display: block !important;
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
@@ -721,120 +719,63 @@ body.the-chamber-active .mes_text :not(pre) > code {
 }
 
 /* --------------------------------------------------------------------------
-   07. Swipe 切换器 — 仅开场白 (mesid="0") 可切换，其余消息彻底不显示
+   07. 开场白切换器 — 彻底屏蔽原生节点，仅开场白右下角显示定制切换条
    -------------------------------------------------------------------------- */
-body.the-chamber-active .mes:not([mesid="0"]) .swipe_left,
-body.the-chamber-active .mes:not([mesid="0"]) .swipeRightBlock,
-body.the-chamber-active .mes[mesid="0"]:not(.last_mes):not(:last-child) .swipe_left,
-body.the-chamber-active .mes[mesid="0"]:not(.last_mes):not(:last-child) .swipeRightBlock,
-body.the-chamber-active .mes .swipe_left[hidden],
-body.the-chamber-active .mes .swipe_right[hidden],
-body.the-chamber-active .mes .swipes-counter[hidden],
-body.the-chamber-active .mes .swipe_left[style*="display: none"],
-body.the-chamber-active .mes .swipe_right[style*="display: none"] {
+body.the-chamber-active .mes .swipe_left,
+body.the-chamber-active .mes .swipe_right,
+body.the-chamber-active .mes .swipes-counter,
+body.the-chamber-active .mes .swipeRightBlock {
   display: none !important;
 }
 
-/* 开场白只有 1 页 (1/1，左右箭头都不可用) 时，连 1/1 也一并藏掉 */
-body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):not(:has(> .swipe_left:not([hidden]):not([style*="display: none"]))):not(:has(> .swipeRightBlock > .swipe_right:not([hidden]):not([style*="display: none"]))) .swipeRightBlock {
-  display: none !important;
+body.the-chamber-active .chamber-greeting-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
 }
 
-body.the-chamber-active:not(.hideAllSwipeButtons) .mes[mesid="0"]:is(.last_mes, :last-child) .swipe_left:not([hidden]):not([style*="display: none"]) {
-  order: 2 !important;
-  position: static !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 28px !important;
-  height: 26px !important;
-  margin: 10px 0 0 auto !important;
-  padding: 0 !important;
-  font-size: 0 !important;
-  color: transparent !important;
-  opacity: 0.85 !important;
-  visibility: visible !important;
-  cursor: pointer !important;
-  pointer-events: auto !important;
+body.the-chamber-active .chamber-greet-btn {
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: rgba(29, 27, 26, 0.72);
+  border: 1px solid rgba(197, 173, 145, 0.34);
+  border-radius: 2px;
+  color: var(--ch-champagne);
+  cursor: pointer;
 }
 
-body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child) .swipeRightBlock {
-  order: 3 !important;
-  position: static !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 6px !important;
-  width: auto !important;
-  height: 26px !important;
-  margin: 10px 0 0 2px !important;
-  padding: 0 !important;
+body.the-chamber-active .chamber-greet-btn svg {
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
 }
 
-/* 第 1 页左箭头隐藏时，把页码和右箭头整组推到最右侧 */
-body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):has(> .swipe_left[hidden]) > .swipeRightBlock,
-body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):has(> .swipe_left[style*="display: none"]) > .swipeRightBlock {
-  margin-left: auto !important;
+body.the-chamber-active .chamber-greet-btn:active:not(:disabled) {
+  background: rgba(84, 29, 42, 0.65);
+  border-color: var(--ch-burgundy);
+  color: var(--ch-ivory);
 }
 
-body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child) .swipes-counter {
-  order: 1 !important;
-  position: static !important;
-  margin: 0 !important;
-  font-family: var(--ch-font-mono) !important;
-  font-size: 11px !important;
-  line-height: 1 !important;
-  letter-spacing: 0.08em !important;
-  color: var(--ch-rosewood-muted) !important;
-  opacity: 0.82 !important;
+body.the-chamber-active .chamber-greet-btn:disabled {
+  opacity: 0.24;
+  border-color: rgba(48, 43, 41, 0.7);
+  cursor: default;
 }
 
-body.the-chamber-active:not(.hideAllSwipeButtons) .mes[mesid="0"]:is(.last_mes, :last-child) .swipe_right:not([hidden]):not([style*="display: none"]) {
-  order: 2 !important;
-  position: static !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 28px !important;
-  height: 26px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  font-size: 0 !important;
-  color: transparent !important;
-  opacity: 0.85 !important;
-  visibility: visible !important;
-  cursor: pointer !important;
-  pointer-events: auto !important;
-}
-
-/* 隐藏原生内嵌图标，用纯 CSS 绘制细锐香槟金 ‹ / › 折角 */
-body.the-chamber-active .mes[mesid="0"] .swipe_left > *,
-body.the-chamber-active .mes[mesid="0"] .swipe_right > * {
-  display: none !important;
-}
-
-body.the-chamber-active .mes[mesid="0"] .swipe_left::before,
-body.the-chamber-active .mes[mesid="0"] .swipe_right::before {
-  content: "" !important;
-  display: block !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-color: var(--ch-champagne) !important;
-  border-style: solid !important;
-  border-width: 0 !important;
-  transform: rotate(45deg) !important;
-}
-
-body.the-chamber-active .mes[mesid="0"] .swipe_left::before {
-  border-left-width: 1.5px !important;
-  border-bottom-width: 1.5px !important;
-  margin-left: 3px !important;
-}
-
-body.the-chamber-active .mes[mesid="0"] .swipe_right::before {
-  border-top-width: 1.5px !important;
-  border-right-width: 1.5px !important;
-  margin-right: 3px !important;
+body.the-chamber-active .chamber-greet-counter {
+  font-family: var(--ch-font-mono);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--ch-champagne);
+  opacity: 0.85;
 }
 
 /* --------------------------------------------------------------------------
