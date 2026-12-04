@@ -738,8 +738,12 @@ body.the-chamber-active .chamber-greeting-bar {
 }
 
 body.the-chamber-active .chamber-greet-btn {
-  width: 28px;
-  height: 26px;
+  position: relative;
+  z-index: 5;
+  touch-action: manipulation;
+  pointer-events: auto !important;
+  width: 30px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
