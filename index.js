@@ -426,6 +426,112 @@ function registerMessagePipeline() {
     }
 }
 
+/**
+ * 仅在开场白 (mesid="0" 且为当前唯一消息、且有多条开场白) 时渲染高定切换条
+ */
+function renderGreetingSwitcher() {
+    document.querySelectorAll('#chat .chamber-greeting-bar').forEach((el) => el.remove());
+
+    const ctx = getCtx();
+    const chat = ctx?.chat;
+    if (!Array.isArray(chat) || chat.length !== 1) return;
+
+    const msg0 = chat[0];
+    if (!msg0 || msg0.is_user) return;
+
+    const mes0El = document.querySelector('#chat .mes[mesid="0"]');
+    const mesBlock = mes0El?.querySelector('.mes_block');
+    if (!mes0El || !mesBlock) return;
+
+    let total = Array.isArray(msg0.swipes) ? msg0.swipes.length : 0;
+    let current = Number(msg0.swipe_id ?? 0);
+
+    // 兜底从原生 .swipes-counter 解析总页数
+    if (total <= 1) {
+        const rawCounter = mes0El.querySelector('.swipes-counter')?.textContent?.trim() || '';
+        const m = rawCounter.match(/(\d+)\s*\/\s*(\d+)/);
+        if (m) {
+            current = Math.max(0, Number(m[1]) - 1);
+            total = Number(m[2]);
+        }
+    }
+
+    if (total <= 1) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'chamber-greeting-bar';
+    bar.innerHTML = `
+        <button type="button" class="chamber-greet-btn chamber-greet-prev" aria-label="Previous greeting" ${current <= 0 ? 'disabled' : ''}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+                <path d="M10 3.5L5.5 8L10 12.5"/>
+            </svg>
+        </button>
+        <span class="chamber-greet-counter">${current + 1} / ${total}</span>
+        <button type="button" class="chamber-greet-btn chamber-greet-next" aria-label="Next greeting" ${current >= total - 1 ? 'disabled' : ''}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+                <path d="M6 3.5L10.5 8L6 12.5"/>
+            </svg>
+        </button>
+    `;
+
+    const switchGreeting = (dir) => {
+        const c = getCtx();
+        const m = c?.chat?.[0];
+        if (!m) return;
+
+        const beforeId = Number(m.swipe_id ?? 0);
+        const targetIdx = Math.max(0, Math.min(total - 1, beforeId + dir));
+        if (targetIdx === beforeId) return;
+
+        // 1. 优先触发原生按钮
+        const nativeBtn = mes0El.querySelector(dir < 0 ? '.swipe_left' : '.swipe_right');
+        if (nativeBtn instanceof HTMLElement) {
+            nativeBtn.click();
+        }
+
+        // 2. 若原生因隐藏态未响应，直接通过上下文 API 或开场白数组切换并保存
+        setTimeout(() => {
+            const afterId = Number(c?.chat?.[0]?.swipe_id ?? 0);
+            if (afterId !== beforeId) {
+                renderGreetingSwitcher();
+                return;
+            }
+
+            if (dir < 0 && typeof c?.swipe?.left === 'function') {
+                c.swipe.left();
+            } else if (dir > 0 && typeof c?.swipe?.right === 'function') {
+                c.swipe.right();
+            } else if (Array.isArray(m.swipes) && m.swipes[targetIdx] !== undefined) {
+                m.swipe_id = targetIdx;
+                m.mes = m.swipes[targetIdx];
+                if (m.swipe_info?.[targetIdx]) {
+                    if (m.swipe_info[targetIdx].extra) {
+                        m.extra = structuredClone(m.swipe_info[targetIdx].extra);
+                    }
+                    if (m.swipe_info[targetIdx].send_date) {
+                        m.send_date = m.swipe_info[targetIdx].send_date;
+                    }
+                }
+                c.updateMessageBlock?.(0, m);
+                c.eventSource?.emit?.(c.event_types?.MESSAGE_SWIPED, 0);
+                c.saveChat?.();
+            }
+            requestAnimationFrame(() => renderGreetingSwitcher());
+        }, 40);
+    };
+
+    bar.querySelector('.chamber-greet-prev')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchGreeting(-1);
+    });
+    bar.querySelector('.chamber-greet-next')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchGreeting(1);
+    });
+
+    mesBlock.appendChild(bar);
+}
+
 function enhanceMessageElement(mesEl) {
     if (!mesEl || !(mesEl instanceof Element)) return;
 
@@ -466,6 +572,7 @@ function enhanceMessageElement(mesEl) {
 
 function scanExistingMessages() {
     document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
+    renderGreetingSwitcher();
 }
 
 function syncComposerPlaceholder(textarea) {
@@ -526,6 +633,7 @@ function initChamber() {
                 if (mesId !== undefined) {
                     const target = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
                     if (target) enhanceMessageElement(target);
+                    renderGreetingSwitcher();
                 } else {
                     scanExistingMessages();
                 }
