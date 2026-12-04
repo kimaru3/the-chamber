@@ -1,5 +1,5 @@
 /**
- * THE CHAMBER · Privé (v1.7)
+ * THE CHAMBER · Privé (v1.9)
  * SillyTavern 1.19.0 Staging UI Extension (Android Chrome Portrait)
  */
 
@@ -18,16 +18,6 @@ let baselineHeight = window.innerHeight;
 
 function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
-}
-
-let stScriptPromise = null;
-function loadStScript() {
-    if (!stScriptPromise) {
-        const scriptEl = document.querySelector('script[type="module"][src*="script.js"]');
-        const url = scriptEl ? scriptEl.src : '/script.js';
-        stScriptPromise = import(url).catch(() => null);
-    }
-    return stScriptPromise;
 }
 
 function triggerDrawerToggle(drawerEl) {
@@ -147,9 +137,6 @@ function closeVault() {
     document.getElementById('chamber-api-shortcut')?.setAttribute('aria-expanded', 'false');
 }
 
-/**
- * 防止酒馆原生 document pointerdown/mousedown 监听在 click 前抢先关闭菜单造成二次重开
- */
 function bindGuardedHeaderButton(btn, isCurrentlyOpenFn, onOpenFn, onCloseFn) {
     if (!btn) return;
 
@@ -191,7 +178,7 @@ function bindGuardedHeaderButton(btn, isCurrentlyOpenFn, onOpenFn, onCloseFn) {
 
 function ensureChamberChrome() {
     const sheld = document.getElementById('sheld');
-    if (!sheld) return;
+    if (!sheld) return false;
 
     if (!document.getElementById('chamber-vault-backdrop')) {
         const backdrop = document.createElement('div');
@@ -233,7 +220,6 @@ function ensureChamberChrome() {
         `;
         sheld.prepend(header);
 
-        // 点击顶部左侧身份区域时，若菜单或图标栏处于打开状态，顺手收回
         const leftIdentity = header.querySelector('.chamber-id-left');
         leftIdentity?.addEventListener('click', () => {
             if (
@@ -244,7 +230,6 @@ function ensureChamberChrome() {
             }
         });
 
-        // 袖扣按钮：按住即锁状态，再点红底精准收回
         const apiBtn = document.getElementById('chamber-api-shortcut');
         bindGuardedHeaderButton(
             apiBtn,
@@ -257,7 +242,6 @@ function ensureChamberChrome() {
             () => closeVault(),
         );
 
-        // 四宫格菜单总入口
         const toggleBtn = document.getElementById('chamber-vault-toggle');
         bindGuardedHeaderButton(
             toggleBtn,
@@ -293,6 +277,8 @@ function ensureChamberChrome() {
             attributeFilter: ['class'],
         });
     }
+
+    return true;
 }
 
 function syncCharacterIdentity() {
@@ -453,7 +439,8 @@ function ensureGreetingSwipes(ctx, msg0) {
 }
 
 /**
- * 仅在开场白 (mesid="0" 且为当前唯一消息、且有多条开场白) 时渲染高定切换条
+ * 仅在开场白 (聊天仅第 0 条消息且存在多个开场白) 时渲染高定切换条
+ * 纯使用 SillyTavern.getContext() 接口，绝不动态 import('/script.js')
  */
 function renderGreetingSwitcher() {
     document.querySelectorAll('#chat .chamber-greeting-bar').forEach((el) => el.remove());
@@ -465,7 +452,9 @@ function renderGreetingSwitcher() {
     const msg0 = chat[0];
     if (!msg0 || msg0.is_user) return;
 
-    const mes0El = document.querySelector('#chat .mes[mesid="0"]');
+    const mes0El =
+        document.querySelector('#chat .mes[mesid="0"]') ||
+        document.querySelector('#chat > .mes:first-child');
     const mesBlock = mes0El?.querySelector('.mes_block');
     if (!mes0El || !mesBlock) return;
 
@@ -492,331 +481,4 @@ function renderGreetingSwitcher() {
         </button>
     `;
 
-    const switchGreeting = async (dir) => {
-        const c = getCtx();
-        const m = c?.chat?.[0];
-        if (!m) return;
-
-        const list = ensureGreetingSwipes(c, m);
-        if (list.length <= 1) return;
-
-        const beforeId = Math.max(0, Math.min(list.length - 1, Number(m.swipe_id ?? 0)));
-        const targetIdx = Math.max(0, Math.min(list.length - 1, beforeId + dir));
-        if (targetIdx === beforeId) return;
-
-        m.swipe_id = targetIdx;
-        m.mes = list[targetIdx];
-        if (m.swipe_info?.[targetIdx]) {
-            if (m.swipe_info[targetIdx].extra) {
-                m.extra = structuredClone(m.swipe_info[targetIdx].extra);
-            }
-            if (m.swipe_info[targetIdx].send_date) {
-                m.send_date = m.swipe_info[targetIdx].send_date;
-            }
-        }
-
-        const stMod = await loadStScript();
-        if (typeof stMod?.updateMessageBlock === 'function') {
-            stMod.updateMessageBlock(0, m);
-        } else if (typeof c.updateMessageBlock === 'function') {
-            c.updateMessageBlock(0, m);
-        } else if (typeof c.messageFormatting === 'function') {
-            const mesTextEl = mes0El.querySelector('.mes_text');
-            if (mesTextEl) {
-                mesTextEl.innerHTML = c.messageFormatting(m.mes, m.name, m.is_system, m.is_user, 0);
-            }
-        }
-
-        const nativeCounter = mes0El.querySelector('.swipes-counter');
-        if (nativeCounter) {
-            nativeCounter.textContent = `${targetIdx + 1}/${list.length}`;
-        }
-
-        const mesTextEl = mes0El.querySelector('.mes_text');
-        if (mesTextEl) {
-            delete mesTextEl.dataset.chamberFormatted;
-        }
-
-        enhanceMessageElement(mes0El);
-        renderGreetingSwitcher();
-
-        c.eventSource?.emit?.(c.event_types?.MESSAGE_SWIPED, 0);
-        if (typeof stMod?.saveChatConditional === 'function') {
-            await stMod.saveChatConditional();
-        } else if (typeof c.saveChat === 'function') {
-            await c.saveChat();
-        }
-    };
-
-    bar.querySelector('.chamber-greet-prev')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        switchGreeting(-1);
-    });
-    bar.querySelector('.chamber-greet-next')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        switchGreeting(1);
-    });
-
-    mesBlock.appendChild(bar);
-}
-
-    if (total <= 1) return;
-
-    const bar = document.createElement('div');
-    bar.className = 'chamber-greeting-bar';
-    bar.innerHTML = `
-        <button type="button" class="chamber-greet-btn chamber-greet-prev" aria-label="Previous greeting" ${current <= 0 ? 'disabled' : ''}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-                <path d="M10 3.5L5.5 8L10 12.5"/>
-            </svg>
-        </button>
-        <span class="chamber-greet-counter">${current + 1} / ${total}</span>
-        <button type="button" class="chamber-greet-btn chamber-greet-next" aria-label="Next greeting" ${current >= total - 1 ? 'disabled' : ''}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-                <path d="M6 3.5L10.5 8L6 12.5"/>
-            </svg>
-        </button>
-    `;
-
-    const switchGreeting = (dir) => {
-        const c = getCtx();
-        const m = c?.chat?.[0];
-        if (!m) return;
-
-        const beforeId = Number(m.swipe_id ?? 0);
-        const targetIdx = Math.max(0, Math.min(total - 1, beforeId + dir));
-        if (targetIdx === beforeId) return;
-
-        // 1. 优先触发原生按钮
-        const nativeBtn = mes0El.querySelector(dir < 0 ? '.swipe_left' : '.swipe_right');
-        if (nativeBtn instanceof HTMLElement) {
-            nativeBtn.click();
-        }
-
-        // 2. 若原生因隐藏态未响应，直接通过上下文 API 或开场白数组切换并保存
-        setTimeout(() => {
-            const afterId = Number(c?.chat?.[0]?.swipe_id ?? 0);
-            if (afterId !== beforeId) {
-                renderGreetingSwitcher();
-                return;
-            }
-
-            if (dir < 0 && typeof c?.swipe?.left === 'function') {
-                c.swipe.left();
-            } else if (dir > 0 && typeof c?.swipe?.right === 'function') {
-                c.swipe.right();
-            } else if (Array.isArray(m.swipes) && m.swipes[targetIdx] !== undefined) {
-                m.swipe_id = targetIdx;
-                m.mes = m.swipes[targetIdx];
-                if (m.swipe_info?.[targetIdx]) {
-                    if (m.swipe_info[targetIdx].extra) {
-                        m.extra = structuredClone(m.swipe_info[targetIdx].extra);
-                    }
-                    if (m.swipe_info[targetIdx].send_date) {
-                        m.send_date = m.swipe_info[targetIdx].send_date;
-                    }
-                }
-                c.updateMessageBlock?.(0, m);
-                c.eventSource?.emit?.(c.event_types?.MESSAGE_SWIPED, 0);
-                c.saveChat?.();
-            }
-            requestAnimationFrame(() => renderGreetingSwitcher());
-        }, 40);
-    };
-
-    bar.querySelector('.chamber-greet-prev')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        switchGreeting(-1);
-    });
-    bar.querySelector('.chamber-greet-next')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        switchGreeting(1);
-    });
-
-    mesBlock.appendChild(bar);
-}
-
-function enhanceMessageElement(mesEl) {
-    if (!mesEl || !(mesEl instanceof Element)) return;
-
-    const headerRow = mesEl.querySelector('.ch_name');
-    if (headerRow && !headerRow.querySelector('.chamber-mes-trigger')) {
-        const trigger = document.createElement('button');
-        trigger.type = 'button';
-        trigger.className = 'chamber-mes-trigger';
-        trigger.setAttribute('aria-label', 'Message Actions');
-        trigger.textContent = '···';
-
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isOpen = mesEl.classList.toggle('chamber-actions-open');
-            if (isOpen) {
-                document.querySelectorAll('#chat .mes.chamber-actions-open').forEach((other) => {
-                    if (other !== mesEl) other.classList.remove('chamber-actions-open');
-                });
-            }
-        });
-
-        const ts = headerRow.querySelector('.timestamp');
-        if (ts) {
-            ts.after(trigger);
-        } else {
-            headerRow.appendChild(trigger);
-        }
-    }
-
-    const mesText = mesEl.querySelector('.mes_text');
-    if (mesText && !mesText.dataset.chamberFormatted) {
-        if (!mesText.querySelector('.chamber-dialogue')) {
-            highlightDialoguesInFragment(mesText);
-        }
-        mesText.dataset.chamberFormatted = '1';
-    }
-}
-
-function scanExistingMessages() {
-    document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
-    renderGreetingSwitcher();
-}
-
-function syncComposerPlaceholder(textarea) {
-    if (!textarea) return;
-    const current = textarea.getAttribute('placeholder') || '';
-    const ctx = getCtx();
-    const isDisconnected = ctx?.onlineStatus === 'no_connection' || DISCONNECTED_RE.test(current);
-    if (!isDisconnected && current !== CHAMBER_PLACEHOLDER) {
-        textarea.setAttribute('placeholder', CHAMBER_PLACEHOLDER);
-    }
-}
-
-function bindComposerState() {
-    const sendForm = document.getElementById('send_form');
-    const textarea = document.getElementById('send_textarea');
-    if (!sendForm || !textarea) return;
-
-    const updateState = () => {
-        const hasText = textarea.value.trim().length > 0;
-        sendForm.classList.toggle('chamber-has-text', hasText);
-    };
-
-    textarea.addEventListener('input', updateState, { passive: true });
-    textarea.addEventListener('change', updateState, { passive: true });
-
-    const sendBtn = document.getElementById('send_but');
-    sendBtn?.addEventListener('click', () => {
-        setTimeout(updateState, 60);
-    });
-
-    const phObserver = new MutationObserver(() => syncComposerPlaceholder(textarea));
-    phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
-
-    syncComposerPlaceholder(textarea);
-    updateState();
-}
-
-function initChamber() {
-    if (isInitialized) return;
-    isInitialized = true;
-
-    document.body.classList.add(CHAMBER_CLASS);
-
-    ensureChamberChrome();
-    bindViewportEngine();
-    bindComposerState();
-    registerMessagePipeline();
-    syncCharacterIdentity();
-    scanExistingMessages();
-
-    const ctx = getCtx();
-    const eventSource = ctx?.eventSource;
-    const eventTypes = ctx?.event_types;
-
-    if (eventSource && eventTypes) {
-        const onMessageUpdated = (mesId) => {
-            requestAnimationFrame(() => {
-                if (mesId !== undefined) {
-                    const target = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
-                    if (target) enhanceMessageElement(target);
-                    renderGreetingSwitcher();
-                } else {
-                    scanExistingMessages();
-                }
-                syncCharacterIdentity();
-            });
-        };
-
-        eventSource.on(eventTypes.CHAT_CHANGED, () => {
-            closeVault();
-            document.body.classList.remove(GENERATING_CLASS);
-            requestAnimationFrame(() => {
-                syncCharacterIdentity();
-                scanExistingMessages();
-                syncComposerPlaceholder(document.getElementById('send_textarea'));
-            });
-        });
-
-        if (eventTypes.ONLINE_STATUS_CHANGED) {
-            eventSource.on(eventTypes.ONLINE_STATUS_CHANGED, () => {
-                setTimeout(() => syncComposerPlaceholder(document.getElementById('send_textarea')), 30);
-            });
-        }
-
-        eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, onMessageUpdated);
-        if (eventTypes.USER_MESSAGE_RENDERED) {
-            eventSource.on(eventTypes.USER_MESSAGE_RENDERED, onMessageUpdated);
-        }
-        if (eventTypes.MESSAGE_UPDATED) {
-            eventSource.on(eventTypes.MESSAGE_UPDATED, onMessageUpdated);
-        }
-        if (eventTypes.MESSAGE_SWIPED) {
-            eventSource.on(eventTypes.MESSAGE_SWIPED, onMessageUpdated);
-        }
-        if (eventTypes.MESSAGE_EDITED) {
-            eventSource.on(eventTypes.MESSAGE_EDITED, onMessageUpdated);
-        }
-
-        eventSource.on(eventTypes.GENERATION_STARTED, () => {
-            document.body.classList.add(GENERATING_CLASS);
-            syncCharacterIdentity();
-        });
-
-        const endGen = () => {
-            document.body.classList.remove(GENERATING_CLASS);
-            syncCharacterIdentity();
-        };
-        eventSource.on(eventTypes.GENERATION_ENDED, endGen);
-        eventSource.on(eventTypes.GENERATION_STOPPED, endGen);
-    }
-
-    const chatEl = document.getElementById('chat');
-    if (chatEl) {
-        const observer = new MutationObserver((mutations) => {
-            for (const m of mutations) {
-                for (const node of m.addedNodes) {
-                    if (node instanceof Element && node.classList.contains('mes')) {
-                        enhanceMessageElement(node);
-                    }
-                }
-            }
-        });
-        observer.observe(chatEl, { childList: true });
-    }
-}
-
-export async function onActivate() {
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initChamber, { once: true });
-    } else {
-        initChamber();
-    }
-}
-
-jQuery(() => {
-    const ctx = getCtx();
-    if (ctx?.eventSource && ctx?.event_types?.APP_INITIALIZED) {
-        ctx.eventSource.on(ctx.event_types.APP_INITIALIZED, initChamber);
-    }
-    initChamber();
-});
+    const switchGreeti

@@ -1,7 +1,36 @@
 /* ==========================================================================
-   THE CHAMBER · Privé (v1.8 · Couture Fabric Edition)
+   THE CHAMBER · Privé (v1.9 · Couture Fabric Edition)
    Android Chrome Portrait · Underwear Rib / Hosiery Mesh / Necktie Silk
    ========================================================================== */
+
+@font-face {
+  font-family: "ChamberDisplay";
+  src: url("./assets/fonts/PlayfairDisplay-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberDisplay";
+  src: url("./assets/fonts/PlayfairDisplay-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberSans";
+  src: url("./assets/fonts/Manrope-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ChamberMono";
+  src: url("./assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --ch-noir: #11100F;
@@ -29,7 +58,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   01. 视口锁定、极细丝袜微网眼基底 & 静态暗丝光（无滤镜零负载）
+   01. 视口锁定、极细丝袜微网眼基底 & 静态暗丝光
    -------------------------------------------------------------------------- */
 html:has(body.the-chamber-active),
 body.the-chamber-active {
@@ -94,7 +123,7 @@ body.the-chamber-active #sheld {
 }
 
 /* --------------------------------------------------------------------------
-   02. 顶部身份栏 — 内衣纵向罗纹织带 + 静态领带丝光 + 香槟挑针暗线
+   02. 顶部身份栏
    -------------------------------------------------------------------------- */
 body.the-chamber-active #chamber-header {
   position: relative;
@@ -118,7 +147,6 @@ body.the-chamber-active #chamber-header {
   z-index: 60;
 }
 
-/* 高定手工挑针金丝车线（静止，无动画） */
 body.the-chamber-active #chamber-header::after {
   content: "";
   position: absolute;
@@ -221,7 +249,6 @@ body.the-chamber-active.chamber-generating .chamber-slit-frame {
   text-overflow: ellipsis;
 }
 
-/* 右上角双按钮（严格保持原规格不动） */
 .chamber-header-actions {
   display: flex;
   align-items: center;
@@ -266,7 +293,7 @@ body.chamber-drawer-open:not(.chamber-api-open) #chamber-vault-toggle {
 }
 
 /* --------------------------------------------------------------------------
-   03. 原生顶栏全收纳 — 展开时呈现西装领带提花真丝内衬
+   03. 原生顶栏全收纳
    -------------------------------------------------------------------------- */
 #chamber-vault-backdrop {
   position: fixed;
@@ -485,8 +512,6 @@ body.the-chamber-active .mes .avatar {
 }
 
 body.the-chamber-active .mes_block {
-  flex: 0 0 100% !important;
-  order: 1 !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
@@ -572,7 +597,7 @@ body.the-chamber-active .mes .mes_buttons .mes_button {
 }
 
 /* --------------------------------------------------------------------------
-   05. 用户消息 — 纵向酒红真丝包边 + 丝袜下隐约透肤的暖红体温晕染
+   05. 用户消息 — 纵向酒红真丝包边
    -------------------------------------------------------------------------- */
 body.the-chamber-active .mes[is_user="true"] {
   padding-right: 13px !important;
@@ -612,7 +637,7 @@ body.the-chamber-active .mes[is_user="true"] .name_text {
 }
 
 /* --------------------------------------------------------------------------
-   06. 中文排版、对白/叙述层级 & 真丝提花织唛引用块
+   06. 中文排版与对白/叙述层级
    -------------------------------------------------------------------------- */
 body.the-chamber-active .mes_text {
   font-family: var(--ch-font-body) !important;
@@ -682,7 +707,6 @@ body.the-chamber-active .mes_text li::marker {
   color: var(--ch-burgundy);
 }
 
-/* 引用块：黑色真丝领带提花织唛 */
 body.the-chamber-active .mes_text blockquote {
   margin: 0.9em 0 !important;
   padding: 10px 14px !important;
@@ -782,8 +806,20 @@ body.the-chamber-active .chamber-greet-counter {
   opacity: 0.85;
 }
 
+body.the-chamber-active .edit_textarea {
+  width: 100% !important;
+  background: var(--ch-welt) !important;
+  color: var(--ch-ivory) !important;
+  border: 1px solid var(--ch-burgundy) !important;
+  border-radius: 2px !important;
+  padding: 10px 12px !important;
+  font-family: var(--ch-font-body) !important;
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+}
+
 /* --------------------------------------------------------------------------
-   08. 底部输入区 — 仅升级背面织物（内衣罗纹 + 丝绸斜光 + 挑针线），按钮与输入框原封不动
+   08. 底部输入区
    -------------------------------------------------------------------------- */
 body.the-chamber-active #form_sheld {
   position: relative;
@@ -806,7 +842,6 @@ body.the-chamber-active #form_sheld {
   z-index: 40 !important;
 }
 
-/* 底栏顶部内侧高定香槟挑针线 */
 body.the-chamber-active #form_sheld::before {
   content: "";
   position: absolute;
