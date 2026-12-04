@@ -455,21 +455,6 @@ function enhanceMessageElement(mesEl) {
         }
     }
 
-    const mesBlock = mesEl.querySelector('.mes_block');
-    if (mesBlock && !mesBlock.querySelector('.chamber-swipe-bar')) {
-        const leftBtn = mesEl.querySelector('.swipe_left');
-        const counter = mesEl.querySelector('.swipes-counter');
-        const rightBtn = mesEl.querySelector('.swipe_right');
-        if (leftBtn || counter || rightBtn) {
-            const bar = document.createElement('div');
-            bar.className = 'chamber-swipe-bar';
-            if (leftBtn) bar.appendChild(leftBtn);
-            if (counter) bar.appendChild(counter);
-            if (rightBtn) bar.appendChild(rightBtn);
-            mesBlock.appendChild(bar);
-        }
-    }
-
     const mesText = mesEl.querySelector('.mes_text');
     if (mesText && !mesText.dataset.chamberFormatted) {
         if (!mesText.querySelector('.chamber-dialogue')) {
