@@ -481,4 +481,254 @@ function renderGreetingSwitcher() {
         </button>
     `;
 
-    const switchGreeti
+    const switchGreeting = async (dir) => {
+        const c = getCtx();
+        const m = c?.chat?.[0];
+        if (!m) return;
+
+        const list = ensureGreetingSwipes(c, m);
+        if (list.length <= 1) return;
+
+        const beforeId = Math.max(0, Math.min(list.length - 1, Number(m.swipe_id ?? 0)));
+        const targetIdx = Math.max(0, Math.min(list.length - 1, beforeId + dir));
+        if (targetIdx === beforeId) return;
+
+        m.swipe_id = targetIdx;
+        m.mes = list[targetIdx];
+        if (m.swipe_info?.[targetIdx]) {
+            if (m.swipe_info[targetIdx].extra) {
+                m.extra = structuredClone(m.swipe_info[targetIdx].extra);
+            }
+            if (m.swipe_info[targetIdx].send_date) {
+                m.send_date = m.swipe_info[targetIdx].send_date;
+            }
+        }
+
+        if (typeof c.updateMessageBlock === 'function') {
+            c.updateMessageBlock(0, m);
+        } else if (typeof c.messageFormatting === 'function') {
+            const mesTextEl = mes0El.querySelector('.mes_text');
+            if (mesTextEl) {
+                const text = m?.extra?.display_text ?? m.mes;
+                mesTextEl.innerHTML = c.messageFormatting(text, m.name, m.is_system, m.is_user, 0);
+            }
+        }
+
+        const nativeCounter = mes0El.querySelector('.swipes-counter');
+        if (nativeCounter) {
+            nativeCounter.textContent = `${targetIdx + 1}/${list.length}`;
+        }
+
+        const mesTextEl = mes0El.querySelector('.mes_text');
+        if (mesTextEl) {
+            delete mesTextEl.dataset.chamberFormatted;
+        }
+
+        enhanceMessageElement(mes0El);
+        renderGreetingSwitcher();
+
+        c.eventSource?.emit?.(c.event_types?.MESSAGE_SWIPED, 0);
+        if (typeof c.saveChat === 'function') {
+            await c.saveChat();
+        } else if (typeof c.saveChatConditional === 'function') {
+            await c.saveChatConditional();
+        }
+    };
+
+    bar.querySelector('.chamber-greet-prev')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        switchGreeting(-1);
+    });
+    bar.querySelector('.chamber-greet-next')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        switchGreeting(1);
+    });
+
+    mesBlock.appendChild(bar);
+}
+
+function enhanceMessageElement(mesEl) {
+    if (!mesEl || !(mesEl instanceof Element)) return;
+
+    const headerRow = mesEl.querySelector('.ch_name');
+    if (headerRow && !headerRow.querySelector('.chamber-mes-trigger')) {
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'chamber-mes-trigger';
+        trigger.setAttribute('aria-label', 'Message Actions');
+        trigger.textContent = '···';
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = mesEl.classList.toggle('chamber-actions-open');
+            if (isOpen) {
+                document.querySelectorAll('#chat .mes.chamber-actions-open').forEach((other) => {
+                    if (other !== mesEl) other.classList.remove('chamber-actions-open');
+                });
+            }
+        });
+
+        const ts = headerRow.querySelector('.timestamp');
+        if (ts) {
+            ts.after(trigger);
+        } else {
+            headerRow.appendChild(trigger);
+        }
+    }
+
+    const mesText = mesEl.querySelector('.mes_text');
+    if (mesText && !mesText.dataset.chamberFormatted) {
+        if (!mesText.querySelector('.chamber-dialogue')) {
+            highlightDialoguesInFragment(mesText);
+        }
+        mesText.dataset.chamberFormatted = '1';
+    }
+}
+
+function scanExistingMessages() {
+    document.querySelectorAll('#chat .mes').forEach(enhanceMessageElement);
+    renderGreetingSwitcher();
+}
+
+function syncComposerPlaceholder(textarea) {
+    if (!textarea) return;
+    const current = textarea.getAttribute('placeholder') || '';
+    const ctx = getCtx();
+    const isDisconnected = ctx?.onlineStatus === 'no_connection' || DISCONNECTED_RE.test(current);
+    if (!isDisconnected && current !== CHAMBER_PLACEHOLDER) {
+        textarea.setAttribute('placeholder', CHAMBER_PLACEHOLDER);
+    }
+}
+
+function bindComposerState() {
+    const sendForm = document.getElementById('send_form');
+    const textarea = document.getElementById('send_textarea');
+    if (!sendForm || !textarea) return;
+
+    const updateState = () => {
+        const hasText = textarea.value.trim().length > 0;
+        sendForm.classList.toggle('chamber-has-text', hasText);
+    };
+
+    textarea.addEventListener('input', updateState, { passive: true });
+    textarea.addEventListener('change', updateState, { passive: true });
+
+    const sendBtn = document.getElementById('send_but');
+    sendBtn?.addEventListener('click', () => {
+        setTimeout(updateState, 60);
+    });
+
+    const phObserver = new MutationObserver(() => syncComposerPlaceholder(textarea));
+    phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
+
+    syncComposerPlaceholder(textarea);
+    updateState();
+}
+
+function initChamber() {
+    if (isInitialized) return;
+    if (!ensureChamberChrome()) return;
+    isInitialized = true;
+
+    document.body.classList.add(CHAMBER_CLASS);
+
+    bindViewportEngine();
+    bindComposerState();
+    registerMessagePipeline();
+    syncCharacterIdentity();
+    scanExistingMessages();
+
+    const ctx = getCtx();
+    const eventSource = ctx?.eventSource;
+    const eventTypes = ctx?.event_types;
+
+    if (eventSource && eventTypes) {
+        const onMessageUpdated = (mesId) => {
+            requestAnimationFrame(() => {
+                if (mesId !== undefined) {
+                    const target = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
+                    if (target) enhanceMessageElement(target);
+                    renderGreetingSwitcher();
+                } else {
+                    scanExistingMessages();
+                }
+                syncCharacterIdentity();
+            });
+        };
+
+        eventSource.on(eventTypes.CHAT_CHANGED, () => {
+            closeVault();
+            document.body.classList.remove(GENERATING_CLASS);
+            requestAnimationFrame(() => {
+                syncCharacterIdentity();
+                scanExistingMessages();
+                syncComposerPlaceholder(document.getElementById('send_textarea'));
+            });
+        });
+
+        if (eventTypes.ONLINE_STATUS_CHANGED) {
+            eventSource.on(eventTypes.ONLINE_STATUS_CHANGED, () => {
+                setTimeout(() => syncComposerPlaceholder(document.getElementById('send_textarea')), 30);
+            });
+        }
+
+        eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, onMessageUpdated);
+        if (eventTypes.USER_MESSAGE_RENDERED) {
+            eventSource.on(eventTypes.USER_MESSAGE_RENDERED, onMessageUpdated);
+        }
+        if (eventTypes.MESSAGE_UPDATED) {
+            eventSource.on(eventTypes.MESSAGE_UPDATED, onMessageUpdated);
+        }
+        if (eventTypes.MESSAGE_SWIPED) {
+            eventSource.on(eventTypes.MESSAGE_SWIPED, onMessageUpdated);
+        }
+        if (eventTypes.MESSAGE_EDITED) {
+            eventSource.on(eventTypes.MESSAGE_EDITED, onMessageUpdated);
+        }
+
+        eventSource.on(eventTypes.GENERATION_STARTED, () => {
+            document.body.classList.add(GENERATING_CLASS);
+            syncCharacterIdentity();
+        });
+
+        const endGen = () => {
+            document.body.classList.remove(GENERATING_CLASS);
+            syncCharacterIdentity();
+        };
+        eventSource.on(eventTypes.GENERATION_ENDED, endGen);
+        eventSource.on(eventTypes.GENERATION_STOPPED, endGen);
+    }
+
+    const chatEl = document.getElementById('chat');
+    if (chatEl) {
+        const observer = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node instanceof Element && node.classList.contains('mes')) {
+                        enhanceMessageElement(node);
+                        renderGreetingSwitcher();
+                    }
+                }
+            }
+        });
+        observer.observe(chatEl, { childList: true });
+    }
+}
+
+export async function onActivate() {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initChamber, { once: true });
+    } else {
+        initChamber();
+    }
+}
+
+jQuery(() => {
+    const ctx = getCtx();
+    if (ctx?.eventSource && ctx?.event_types?.APP_INITIALIZED) {
+        ctx.eventSource.on(ctx.event_types.APP_INITIALIZED, initChamber);
+    }
+    initChamber();
+});
