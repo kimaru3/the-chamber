@@ -20,6 +20,16 @@ function getCtx() {
     return window.SillyTavern?.getContext?.() ?? null;
 }
 
+let stScriptPromise = null;
+function loadStScript() {
+    if (!stScriptPromise) {
+        const scriptEl = document.querySelector('script[type="module"][src*="script.js"]');
+        const url = scriptEl ? scriptEl.src : '/script.js';
+        stScriptPromise = import(url).catch(() => null);
+    }
+    return stScriptPromise;
+}
+
 function triggerDrawerToggle(drawerEl) {
     if (!drawerEl) return;
     const icon = drawerEl.querySelector('.drawer-icon');
@@ -426,6 +436,22 @@ function registerMessagePipeline() {
     }
 }
 
+function ensureGreetingSwipes(ctx, msg0) {
+    if (Array.isArray(msg0.swipes) && msg0.swipes.length > 1) return msg0.swipes;
+    if (ctx && ctx.characterId !== undefined && ctx.characters?.[ctx.characterId]) {
+        const ch = ctx.characters[ctx.characterId];
+        const alts = ch?.data?.alternate_greetings;
+        if (Array.isArray(alts) && alts.length > 0) {
+            const sub = typeof ctx.substituteParams === 'function' ? ctx.substituteParams : (t) => t;
+            const first = sub(ch.first_mes || msg0.mes || '');
+            msg0.swipes = [first, ...alts.map((g) => sub(String(g ?? '')))];
+            if (typeof msg0.swipe_id !== 'number') msg0.swipe_id = 0;
+            return msg0.swipes;
+        }
+    }
+    return Array.isArray(msg0.swipes) ? msg0.swipes : [];
+}
+
 /**
  * 仅在开场白 (mesid="0" 且为当前唯一消息、且有多条开场白) 时渲染高定切换条
  */
@@ -443,18 +469,98 @@ function renderGreetingSwitcher() {
     const mesBlock = mes0El?.querySelector('.mes_block');
     if (!mes0El || !mesBlock) return;
 
-    let total = Array.isArray(msg0.swipes) ? msg0.swipes.length : 0;
-    let current = Number(msg0.swipe_id ?? 0);
+    const swipes = ensureGreetingSwipes(ctx, msg0);
+    const total = swipes.length;
+    if (total <= 1) return;
 
-    // 兜底从原生 .swipes-counter 解析总页数
-    if (total <= 1) {
-        const rawCounter = mes0El.querySelector('.swipes-counter')?.textContent?.trim() || '';
-        const m = rawCounter.match(/(\d+)\s*\/\s*(\d+)/);
-        if (m) {
-            current = Math.max(0, Number(m[1]) - 1);
-            total = Number(m[2]);
+    const current = Math.max(0, Math.min(total - 1, Number(msg0.swipe_id ?? 0)));
+
+    const bar = document.createElement('div');
+    bar.className = 'chamber-greeting-bar';
+    bar.setAttribute('data-swipe-ignore', 'true');
+    bar.innerHTML = `
+        <button type="button" class="chamber-greet-btn chamber-greet-prev" aria-label="Previous greeting" ${current <= 0 ? 'disabled' : ''}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+                <path d="M10 3.5L5.5 8L10 12.5"/>
+            </svg>
+        </button>
+        <span class="chamber-greet-counter">${current + 1} / ${total}</span>
+        <button type="button" class="chamber-greet-btn chamber-greet-next" aria-label="Next greeting" ${current >= total - 1 ? 'disabled' : ''}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+                <path d="M6 3.5L10.5 8L6 12.5"/>
+            </svg>
+        </button>
+    `;
+
+    const switchGreeting = async (dir) => {
+        const c = getCtx();
+        const m = c?.chat?.[0];
+        if (!m) return;
+
+        const list = ensureGreetingSwipes(c, m);
+        if (list.length <= 1) return;
+
+        const beforeId = Math.max(0, Math.min(list.length - 1, Number(m.swipe_id ?? 0)));
+        const targetIdx = Math.max(0, Math.min(list.length - 1, beforeId + dir));
+        if (targetIdx === beforeId) return;
+
+        m.swipe_id = targetIdx;
+        m.mes = list[targetIdx];
+        if (m.swipe_info?.[targetIdx]) {
+            if (m.swipe_info[targetIdx].extra) {
+                m.extra = structuredClone(m.swipe_info[targetIdx].extra);
+            }
+            if (m.swipe_info[targetIdx].send_date) {
+                m.send_date = m.swipe_info[targetIdx].send_date;
+            }
         }
-    }
+
+        const stMod = await loadStScript();
+        if (typeof stMod?.updateMessageBlock === 'function') {
+            stMod.updateMessageBlock(0, m);
+        } else if (typeof c.updateMessageBlock === 'function') {
+            c.updateMessageBlock(0, m);
+        } else if (typeof c.messageFormatting === 'function') {
+            const mesTextEl = mes0El.querySelector('.mes_text');
+            if (mesTextEl) {
+                mesTextEl.innerHTML = c.messageFormatting(m.mes, m.name, m.is_system, m.is_user, 0);
+            }
+        }
+
+        const nativeCounter = mes0El.querySelector('.swipes-counter');
+        if (nativeCounter) {
+            nativeCounter.textContent = `${targetIdx + 1}/${list.length}`;
+        }
+
+        const mesTextEl = mes0El.querySelector('.mes_text');
+        if (mesTextEl) {
+            delete mesTextEl.dataset.chamberFormatted;
+        }
+
+        enhanceMessageElement(mes0El);
+        renderGreetingSwitcher();
+
+        c.eventSource?.emit?.(c.event_types?.MESSAGE_SWIPED, 0);
+        if (typeof stMod?.saveChatConditional === 'function') {
+            await stMod.saveChatConditional();
+        } else if (typeof c.saveChat === 'function') {
+            await c.saveChat();
+        }
+    };
+
+    bar.querySelector('.chamber-greet-prev')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        switchGreeting(-1);
+    });
+    bar.querySelector('.chamber-greet-next')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        switchGreeting(1);
+    });
+
+    mesBlock.appendChild(bar);
+}
 
     if (total <= 1) return;
 
