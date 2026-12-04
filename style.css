@@ -451,7 +451,9 @@ body.the-chamber-active #chat {
 
 body.the-chamber-active .mes {
   position: relative !important;
-  display: block !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
@@ -480,12 +482,13 @@ body.the-chamber-active .mes + .mes::before {
 }
 
 body.the-chamber-active .mesAvatarWrapper,
-body.the-chamber-active .mes .avatar,
-body.the-chamber-active .mes .swipeRightBlock {
+body.the-chamber-active .mes .avatar {
   display: none !important;
 }
 
 body.the-chamber-active .mes_block {
+  flex: 0 0 100% !important;
+  order: 1 !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
@@ -718,55 +721,88 @@ body.the-chamber-active .mes_text :not(pre) > code {
 }
 
 /* --------------------------------------------------------------------------
-   07. Swipe 切换器
+   07. Swipe 切换器 — 零 DOM 搬家，仅在最后一条非用户消息（含开场白）正下方右对齐显示
    -------------------------------------------------------------------------- */
-body.the-chamber-active .mes:not(.last_mes) .chamber-swipe-bar,
-body.the-chamber-active .mes:not(.last_mes) .swipe_left,
-body.the-chamber-active .mes:not(.last_mes) .swipe_right,
-body.the-chamber-active .mes:not(.last_mes) .swipes-counter {
+body.the-chamber-active .mes[is_user="true"] .swipe_left,
+body.the-chamber-active .mes[is_user="true"] .swipeRightBlock,
+body.the-chamber-active .mes:not(.last_mes):not(:last-child) .swipe_left,
+body.the-chamber-active .mes:not(.last_mes):not(:last-child) .swipeRightBlock,
+body.the-chamber-active .mes .swipe_left[hidden],
+body.the-chamber-active .mes .swipe_right[hidden],
+body.the-chamber-active .mes .swipes-counter[hidden],
+body.the-chamber-active .mes .swipe_left[style*="display: none"],
+body.the-chamber-active .mes .swipe_right[style*="display: none"] {
   display: none !important;
 }
 
-body.the-chamber-active .mes.last_mes .chamber-swipe-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-  width: 100%;
-}
-
-body.the-chamber-active .mes.last_mes .swipe_left,
-body.the-chamber-active .mes.last_mes .swipe_right {
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left {
+  order: 2 !important;
   position: static !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto !important;
   height: auto !important;
-  margin: 0 !important;
-  padding: 3px 8px !important;
+  margin: 10px 0 0 auto !important;
+  padding: 4px 10px !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
   color: var(--ch-champagne) !important;
-  opacity: 0.58 !important;
+  opacity: 0.68 !important;
+  cursor: pointer;
 }
 
-body.the-chamber-active .mes.last_mes .swipes-counter {
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipeRightBlock {
+  order: 3 !important;
+  position: static !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 10px 0 0 2px !important;
+  padding: 0 !important;
+}
+
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left:only-of-type {
+  /* 保持右对齐 */
+}
+
+/* 当 .swipe_left 隐藏（例如在第 1/3 页开场白）时，让 .swipeRightBlock 自己顶到最右侧 */
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left[hidden] + .mes_block ~ .swipeRightBlock,
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left[style*="display: none"] ~ .swipeRightBlock,
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child):has(> .swipe_left[hidden]) > .swipeRightBlock,
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child):has(> .swipe_left[style*="display: none"]) > .swipeRightBlock {
+  margin-left: auto !important;
+}
+
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipes-counter {
+  order: 1 !important;
   position: static !important;
   margin: 0 !important;
   font-family: var(--ch-font-mono) !important;
   font-size: 10.5px !important;
   letter-spacing: 0.08em !important;
   color: var(--ch-rosewood-muted) !important;
-  opacity: 0.72 !important;
+  opacity: 0.78 !important;
 }
 
-body.the-chamber-active .edit_textarea {
-  width: 100% !important;
-  background: var(--ch-welt) !important;
-  color: var(--ch-ivory) !important;
-  border: 1px solid var(--ch-burgundy) !important;
-  border-radius: 2px !important;
-  padding: 10px 12px !important;
-  font-family: var(--ch-font-body) !important;
-  font-size: 16px !important;
-  line-height: 1.65 !important;
+body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_right {
+  order: 2 !important;
+  position: static !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  color: var(--ch-champagne) !important;
+  opacity: 0.68 !important;
+  cursor: pointer;
 }
 
 /* --------------------------------------------------------------------------
