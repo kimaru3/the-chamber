@@ -721,12 +721,12 @@ body.the-chamber-active .mes_text :not(pre) > code {
 }
 
 /* --------------------------------------------------------------------------
-   07. Swipe 切换器 — 零 DOM 搬家，仅在最后一条非用户消息（含开场白）正下方右对齐显示
+   07. Swipe 切换器 — 仅开场白 (mesid="0") 可切换，其余消息彻底不显示
    -------------------------------------------------------------------------- */
-body.the-chamber-active .mes[is_user="true"] .swipe_left,
-body.the-chamber-active .mes[is_user="true"] .swipeRightBlock,
-body.the-chamber-active .mes:not(.last_mes):not(:last-child) .swipe_left,
-body.the-chamber-active .mes:not(.last_mes):not(:last-child) .swipeRightBlock,
+body.the-chamber-active .mes:not([mesid="0"]) .swipe_left,
+body.the-chamber-active .mes:not([mesid="0"]) .swipeRightBlock,
+body.the-chamber-active .mes[mesid="0"]:not(.last_mes):not(:last-child) .swipe_left,
+body.the-chamber-active .mes[mesid="0"]:not(.last_mes):not(:last-child) .swipeRightBlock,
 body.the-chamber-active .mes .swipe_left[hidden],
 body.the-chamber-active .mes .swipe_right[hidden],
 body.the-chamber-active .mes .swipes-counter[hidden],
@@ -735,24 +735,30 @@ body.the-chamber-active .mes .swipe_right[style*="display: none"] {
   display: none !important;
 }
 
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left {
-  order: 2 !important;
-  position: static !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto !important;
-  height: auto !important;
-  margin: 10px 0 0 auto !important;
-  padding: 4px 10px !important;
-  font-size: 13px !important;
-  line-height: 1 !important;
-  color: var(--ch-champagne) !important;
-  opacity: 0.68 !important;
-  cursor: pointer;
+/* 开场白只有 1 页 (1/1，左右箭头都不可用) 时，连 1/1 也一并藏掉 */
+body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):not(:has(> .swipe_left:not([hidden]):not([style*="display: none"]))):not(:has(> .swipeRightBlock > .swipe_right:not([hidden]):not([style*="display: none"]))) .swipeRightBlock {
+  display: none !important;
 }
 
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipeRightBlock {
+body.the-chamber-active:not(.hideAllSwipeButtons) .mes[mesid="0"]:is(.last_mes, :last-child) .swipe_left:not([hidden]):not([style*="display: none"]) {
+  order: 2 !important;
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 26px !important;
+  margin: 10px 0 0 auto !important;
+  padding: 0 !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  opacity: 0.85 !important;
+  visibility: visible !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+
+body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child) .swipeRightBlock {
   order: 3 !important;
   position: static !important;
   display: inline-flex !important;
@@ -760,49 +766,75 @@ body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .s
   align-items: center !important;
   gap: 6px !important;
   width: auto !important;
-  height: auto !important;
+  height: 26px !important;
   margin: 10px 0 0 2px !important;
   padding: 0 !important;
 }
 
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left:only-of-type {
-  /* 保持右对齐 */
-}
-
-/* 当 .swipe_left 隐藏（例如在第 1/3 页开场白）时，让 .swipeRightBlock 自己顶到最右侧 */
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left[hidden] + .mes_block ~ .swipeRightBlock,
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_left[style*="display: none"] ~ .swipeRightBlock,
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child):has(> .swipe_left[hidden]) > .swipeRightBlock,
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child):has(> .swipe_left[style*="display: none"]) > .swipeRightBlock {
+/* 第 1 页左箭头隐藏时，把页码和右箭头整组推到最右侧 */
+body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):has(> .swipe_left[hidden]) > .swipeRightBlock,
+body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child):has(> .swipe_left[style*="display: none"]) > .swipeRightBlock {
   margin-left: auto !important;
 }
 
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipes-counter {
+body.the-chamber-active .mes[mesid="0"]:is(.last_mes, :last-child) .swipes-counter {
   order: 1 !important;
   position: static !important;
   margin: 0 !important;
   font-family: var(--ch-font-mono) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
   letter-spacing: 0.08em !important;
   color: var(--ch-rosewood-muted) !important;
-  opacity: 0.78 !important;
+  opacity: 0.82 !important;
 }
 
-body.the-chamber-active .mes:not([is_user="true"]):is(.last_mes, :last-child) .swipe_right {
+body.the-chamber-active:not(.hideAllSwipeButtons) .mes[mesid="0"]:is(.last_mes, :last-child) .swipe_right:not([hidden]):not([style*="display: none"]) {
   order: 2 !important;
   position: static !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto !important;
-  height: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 26px !important;
   margin: 0 !important;
-  padding: 4px 10px !important;
-  font-size: 13px !important;
-  line-height: 1 !important;
-  color: var(--ch-champagne) !important;
-  opacity: 0.68 !important;
-  cursor: pointer;
+  padding: 0 !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  opacity: 0.85 !important;
+  visibility: visible !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+
+/* 隐藏原生内嵌图标，用纯 CSS 绘制细锐香槟金 ‹ / › 折角 */
+body.the-chamber-active .mes[mesid="0"] .swipe_left > *,
+body.the-chamber-active .mes[mesid="0"] .swipe_right > * {
+  display: none !important;
+}
+
+body.the-chamber-active .mes[mesid="0"] .swipe_left::before,
+body.the-chamber-active .mes[mesid="0"] .swipe_right::before {
+  content: "" !important;
+  display: block !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-color: var(--ch-champagne) !important;
+  border-style: solid !important;
+  border-width: 0 !important;
+  transform: rotate(45deg) !important;
+}
+
+body.the-chamber-active .mes[mesid="0"] .swipe_left::before {
+  border-left-width: 1.5px !important;
+  border-bottom-width: 1.5px !important;
+  margin-left: 3px !important;
+}
+
+body.the-chamber-active .mes[mesid="0"] .swipe_right::before {
+  border-top-width: 1.5px !important;
+  border-right-width: 1.5px !important;
+  margin-right: 3px !important;
 }
 
 /* --------------------------------------------------------------------------
